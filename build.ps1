@@ -8,7 +8,7 @@ if (!(Test-Path build/webview.zip)) {
 if ((Get-FileHash build/webview.zip).Hash -ne 'EF128016DD1E51C59178C827ED5B8AA3322C57AFA8675D930F8109505542AD74') {throw 'SDK checksum mismatch'}
 if (!(Test-Path build/sdk/LICENSE.txt)) { Expand-Archive build/webview.zip build/sdk -Force }
 $lib='build/sdk/lib/net462'
-$flags=@('/nologo','/platform:x64','/target:winexe','/optimize+','/codepage:65001','/win32icon:src/ritm.ico','/resource:src/app.html,app','/resource:build/sdk/runtimes/win-x64/native/WebView2Loader.dll,Loader')
+$flags=@('/nologo','/platform:x64','/target:winexe','/optimize+','/codepage:65001','/win32icon:src/ritm.ico','/resource:src/app.html,app','/resource:CHANGELOG.md,changes','/resource:build/sdk/runtimes/win-x64/native/WebView2Loader.dll,Loader')
 foreach ($component in 'Core','WinForms'){
     $name="Microsoft.Web.WebView2.$component"
     $flags+="/reference:$lib/$name.dll"
