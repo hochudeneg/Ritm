@@ -1,0 +1,20 @@
+# Только исходные файлы и инструкции. База и сборки остаются вне Git.
+/*
+!/.gitignore
+!/README.md
+!/build.ps1
+!/src/
+!/tests/
+/src/*
+!/src/Ritm.cs
+!/src/app.html
+!/src/ritm.ico
+!/src/WebView2-*.txt
+/tests/*
+!/tests/*.cjs
+!/tests/native.js
+**/data/
+**/*.json
+**/*.bak
+**/*.tmp
+**/*.exe
