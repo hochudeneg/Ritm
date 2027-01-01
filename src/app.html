@@ -287,6 +287,8 @@ html,body{margin:0;background:#141516;color-scheme:dark;font:14px "Segoe UI",san
 #ritm27 .pot .rt-sm{line-height:1.55}
 #ritm27 summary{cursor:pointer}
 #ritm27 .pot-history{overflow-wrap:anywhere}
+@container(min-width:1051px) and (max-width:1180px){#ritm27 .rt-tabbar button{padding-inline:6px}}
+@container(max-width:695px){#ritm27 .rt-tabbar{grid-template-columns:repeat(3,1fr)}}
 </style>
 <header class="rt-top">
  <div class="rt-name"><svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="10" fill="currentColor"/><path d="M5 18h5l4-9 4.5 14 3.5-9h5" stroke="#1a1b1c" stroke-width="2.7" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>Ритм</div>
@@ -298,10 +300,11 @@ html,body{margin:0;background:#141516;color-scheme:dark;font:14px "Segoe UI",san
  <button data-go="loans" aria-pressed="false">Кредиты</button>
  <button data-go="analytics" aria-pressed="false">Аналитика</button>
  <button class="cursor-interaction" data-go="savings" aria-pressed="false">Цели</button>
+ <button class="cursor-interaction" data-go="assistant" aria-pressed="false">Помощник</button>
  </nav>
  <div class="rt-date rt-group"><button data-shift="-1" aria-label="Предыдущий месяц">‹</button><span id="month"></span><button data-shift="1" aria-label="Следующий месяц">›</button></div>
 </header>
-<div class="rt-page" id="rt-content"></div><footer><span>Ритм 0.0.5 · Тестовая сборка</span><span id="saveStatus">Журнал в папке data</span></footer><dialog id="editor"></dialog>
+<div class="rt-page" id="rt-content"></div><footer><span>Ритм 0.0.6 · Тестовая сборка</span><span id="saveStatus">Журнал в папке data</span></footer><dialog id="editor"></dialog>
 </div>
 <script>
 (()=>{try{
@@ -1204,10 +1207,109 @@ html,body{margin:0;background:#141516;color-scheme:dark;font:14px "Segoe UI",san
    }).join('')
    return `<div class="rt-donutbox"><div class="rt-donut"><svg viewBox="0 0 160 160" aria-hidden="true">${arcs||'<circle cx="80" cy="80" r="67" stroke="#424858" fill="none" stroke-width="15"/>'}</svg><div class="rt-center"><strong>${total>999999?fmt.format(Math.round(total/1000))+' тыс.':cash(total)}</strong><span class="rt-sm">10 категорий</span></div></div><div class="rt-legend">${groups.map(([name,n],i)=>stat(tones[i],name,n)).join('')}</div></div>`
  }
+ // Сценарий на текущий месяц. Сначала восстанавливаем остаток на сейчас,
+ // затем учитываем каждое предстоящее событие календаря один раз.
+ function outlook(a,now){
+    const today=now.slice(0,10),events=calendarItems(a)
+    const current=data.opening+sum(data.entries.filter(t=>t.date<=now).map(t=>t.amount))
+    const held=spendingPlan()
+    const reserve=held.held+held.reserve
+    const upcoming=events.filter(e=>!['fact','verify'].includes(e.kind))
+    const expenses=upcoming.filter(e=>e.amount<0)
+    const income=sum(upcoming.filter(e=>e.amount>0).map(e=>e.amount))
+    const debts=[]
+    for(const p of s.payments){
+       if(!p.amount)continue
+       const part=installment(p,month)
+       if(part.pending||data.skipped[part.key]||p.kind!=='bank'&&part.paid)continue
+       if(!p.day){
+          const manual=sum(forMonth().filter(t=>t.category==='Подписки'&&!t.slot&&t.amount<0).map(t=>-t.amount))
+          const left=p.kind==='estimate'?Math.max(0,Math.round(a.unlisted*100)-manual):part.left
+          if(left)expenses.push({date:today,amount:-left})
+       }
+       if(p.kind==='bank'&&part.left)debts.push({name:p.name,date:p.day?dueDate(p,month):today,unknown:!p.day,left:part.left})
+    }
+    const planned=(data.oneOff||[]).filter(t=>t.date.startsWith(month))
+    const rows=[...forMonth(),...planned]
+    const limits=sum(cats.map((c,i)=>Math.max(0,s.limits[i]*100+sum(rows.filter(t=>t.category===c&&t.amount<0).map(t=>t.amount)))))
+    const payments=-sum(expenses.map(e=>e.amount))
+    const low=current-payments-limits-reserve
+    for(const d of debts){
+       const until=d.date<today?today:d.date
+       d.short=Math.max(0,reserve-current-sum(expenses.filter(e=>e.date<=until).map(e=>e.amount)))
+    }
+    return {current,reserve,low,high:low+income,income,payments,limits,debts:debts.sort((x,y)=>x.date.localeCompare(y.date)),pending:events.filter(e=>e.kind==='verify').length}
+ }
+ function incomeOptions(){
+    const earned=grossTotal(month)
+    const base=earned??((s.base||s.basis)*100)
+    const gap=Math.max(0,target()*100-base)
+    if(!target())return 'Укажите цель по доходу.'
+    if(!base&&earned===null)return 'Укажите оклад или внесите начисления за месяц.'
+    const options=[]
+    if(s.price)options.push('заказов — '+Math.ceil(gap/(100*s.price)))
+    if(s.fee)options.push('уроков — '+Math.ceil(gap/(100*s.fee)))
+    const orders=s.price?Math.floor(gap/(200*s.price)):0
+    const mix=orders&&s.fee?`<div>Вместе · заказов — ${orders}, уроков — ${Math.ceil((gap-orders*s.price*100)/(100*s.fee))}</div>`:''
+    return `<span class="rt-sm">${earned!==null?'Начислено':s.base?'База сценария':'Оклад по плану'} · ${rub(base)} до налогов</span>
+      <strong>${gap?'До цели '+rub(gap):'Цель достигнута'}</strong>
+      ${gap?options.length?`<div>Дополнительно нужно<br>${options.join(' или ')}${mix}</div>`:'Введите стоимость заказа и урока для расчёта.':''}`
+ }
+ function assistant(a){
+    const now=localNow(),current=now.slice(0,7),active=month===current
+    const facts=data.entries.filter(t=>t.amount<0&&t.date<=now&&!outstanding(t))
+    const rows=facts.filter(t=>t.date.startsWith(month))
+    const line=(name,value,warn=false)=>`<div class="rt-flex"><span class="rt-sub">${name}</span><strong class="${warn?'rt-warn':''}">${value}</strong></div>`
+    const over=cats.map((c,i)=>{
+       const spent=-sum(rows.filter(t=>t.category===c).map(t=>t.amount))
+       return {c,spent,limit:s.limits[i]*100,extra:spent-s.limits[i]*100}
+    }).filter(x=>x.limit&&x.extra>0).sort((a,b)=>b.extra-a.extra)
+    const prior=previous(month),months=[prior,previous(prior),previous(previous(prior))]
+    const day=active?Math.min(+now.slice(8,10),...months.map(daysIn)):31
+    const total=m=>{
+       const items=facts.filter(t=>t.date.startsWith(m)&&+t.date.slice(8,10)<=day)
+       return items.length?-sum(items.map(t=>t.amount)):null
+    }
+    const amount=total(month)
+    const compare=months.map(m=>{
+       const old=total(m)
+       return line(monthLabel(monthIndex(m)),old===null?'Нет записей':rub(old)+(amount===null?'':' · '+diffLabel(amount,old)))
+    }).join('')
+    let forecast=''
+    if(active){
+       const f=outlook(a,now)
+       forecast=`<section class="rt-box pot">
+       <div class="rt-head"><h2>Свободно к концу месяца</h2>${button('calendar','Календарь')}</div>
+       <div id="noIncome" class="rt-huge ${f.low<0?'rt-warn':'rt-mint'}">${rub(f.low)}</div>
+       <div class="rt-sm">Без новых поступлений · если использовать все лимиты</div>
+       ${line('С ожидаемыми доходами',rub(f.high),f.high<0)}
+       <details class="rt-sm"><summary>Из чего сложился прогноз</summary>
+       ${line('Баланс на сейчас',rub(f.current))}${line('Платежи и планы',rub(f.payments))}${line('Остатки лимитов',rub(f.limits))}${line('Накопления и резерв',rub(f.reserve))}${line('Ожидаемые доходы',rub(f.income))}
+       Траты сверх плана и прошлые неоплаченные планы в прогноз не входят.</details></section>
+       <section class="rt-box pot" id="loanCheck"><div class="rt-head"><h2>Хватит ли на кредиты</h2>${button('loans','Кредиты')}</div>
+       ${f.debts.map(d=>line(`${d.unknown?'Без даты':prettyDate(d.date)} · ${safe(d.name)} · ${rub(d.left)}`,d.short?'Дефицит '+rub(d.short):'Хватает',d.short>0)).join('')||'<span>Нет открытых взносов за месяц</span>'}
+       <div class="rt-sm">Проверяем все платежи и разовые расходы к каждой дате с учётом накоплений. Без новых доходов и повседневных лимитов. Дефициты по датам не складываются.</div>
+       ${f.pending?`<div class="rt-sm">Уже учтены автозаписи · ${f.pending}. Сверьте их в платежах.</div>${button('payments','Сверить')}`:''}</section>`
+    }
+    return `${title('Помощник · '+monthText(),button('home','К обзору'))}
+      ${forecast||'<div class="rt-wide rt-sm">Прогноз остатка и проверка кредитов доступны в текущем месяце.</div>'}
+      <section class="rt-box pot" id="overLimit"><div class="rt-head"><h2>Перерасход</h2>${button('budget','Лимиты')}</div>
+      ${over.map(x=>line(x.c+' · '+rub(x.spent)+' из '+rub(x.limit),'+'+rub(x.extra),true)).join('')||`<span>${!sum(s.limits)?'Задайте лимиты в бюджете':rows.length?'Заданные лимиты соблюдены':'Пока нет подтверждённых расходов'}</span>`}
+      <div class="rt-sm">Только подтверждённые расходы по категориям с ненулевым лимитом.</div></section>
+      <section class="rt-box pot" id="compareCosts"><div class="rt-head"><h2>Расходы по месяцам</h2>${button('analytics','Аналитика')}</div>
+      ${line(monthLabel(monthIndex(month)),amount===null?'Нет записей':rub(amount))}
+      ${compare}<div class="rt-sm">Разница выбранного месяца с каждым из трёх предыдущих · ${active?'с 1 по '+day+' число':'за весь месяц'}. Учитываются подтверждённые расходы.</div></section>
+      <section class="rt-box pot rt-wide"><div class="rt-head"><h2>${target()?'Как выйти на '+cash(target()):'Рост дохода'}</h2>${button('goal','Настроить ставки')}</div>
+      <div class="rt-flex" id="incomeOptions">${incomeOptions()}</div>
+      <div class="rt-sm">Только основная работа и преподавание. ${s.price?'Заказ · '+cash(s.price):''} ${s.fee?'Урок · '+cash(s.fee):''}</div></section>`
+ }
  function home(a){
+    const now=localNow()
+    const risk=month===now.slice(0,7)&&outlook(a,now).debts.find(d=>d.short)
+    const warning=risk?`<div class="rt-wide rt-box rt-topline"><strong class="rt-warn">Кредиты · ${risk.unknown?'без даты':prettyDate(risk.date)} · без поступлений не хватает ${rub(risk.short)}</strong>${button('assistant','Проверить расчёт')}</div>`:''
     const pay=a.schedule.filter(p=>p.day===1&&p.amount>0)
     const row=(name,n)=>`<div class="rt-flex"><span class="rt-sub">${name}</span><strong>${cash(n)}</strong></div>`
-    return `<section class="rt-box rt-bottom rt-overview">
+    return `${warning}<section class="rt-box rt-bottom rt-overview">
     <div><span class="rt-sub">${a.free<0?'Дефицит плана':'Свободно по плану'}</span><div class="rt-huge ${a.free<0?'rt-warn':'rt-mint'}">${cash(a.free)}</div></div>
     <div class="rt-summary">${row('Поступления',s.income)}${row('Регулярные платежи',a.fixed)}${row('Лимиты по категориям',a.limits)}${row('В накопления · '+s.rate+'%',a.save)}</div>
     ${button('budget','Изменить бюджет','pen')}</section>
@@ -1311,7 +1413,7 @@ html,body{margin:0;background:#141516;color-scheme:dark;font:14px "Segoe UI",san
     scheduleTick(true)
     root.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.go===(view==='goal'?'savings':view))))
     document.getElementById('month').textContent=monthText()
-    page.innerHTML=bar()+alertBox()+({home,budget,payments,loans,goal,savings,analytics,calendar,journal:()=>journal()})[view](totals())+(view==='home'?journal(true):'')
+    page.innerHTML=bar()+alertBox()+({home,budget,payments,loans,goal,savings,analytics,calendar,assistant,journal:()=>journal()})[view](totals())+(view==='home'?journal(true):'')
     update()
  }
  const focusInput=key=>{
