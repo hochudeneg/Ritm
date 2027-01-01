@@ -9,6 +9,7 @@
 /src/*
 !/src/Ritm.cs
 !/src/app.html
+!/src/statement.mjs
 !/src/ritm.ico
 !/src/WebView2-*.txt
 /tests/*

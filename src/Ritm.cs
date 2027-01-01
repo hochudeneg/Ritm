@@ -10,9 +10,9 @@ using Microsoft.Web.WebView2.WinForms;
 using Microsoft.Web.WebView2.Core;
 [assembly: AssemblyTitle("Ритм · Тестовая сборка")]
 [assembly: AssemblyProduct("Ритм")]
-[assembly: AssemblyVersion("0.0.7.0")]
-[assembly: AssemblyFileVersion("0.0.7.0")]
-[assembly: AssemblyInformationalVersion("0.0.7-test")]
+[assembly: AssemblyVersion("0.0.8.0")]
+[assembly: AssemblyFileVersion("0.0.8.0")]
+[assembly: AssemblyInformationalVersion("0.0.8-test")]
 
 static class Program {
     internal static string root = Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"data");
@@ -78,12 +78,20 @@ public class Ledger {
         }
         if(File.Exists(file)) File.Replace(tmp,file,file+".bak"); else File.Move(tmp,file);
     }
+    public void SaveImport(string json){
+        if(File.Exists(file)){
+            var dir=Path.Combine(Program.root,"backups");
+            Directory.CreateDirectory(dir);
+            File.Copy(file,Path.Combine(dir,"before-import-"+DateTime.Now.ToString("yyyyMMdd-HHmmss-fffffff")+".json"),false);
+        }
+        Save(json);
+    }
 }
 class MainForm:Form{
     WebView2 web=new WebView2();
     NotifyIcon tray=new NotifyIcon();
     public MainForm(){
-        Text="Ритм 0.0.7  ·  Тестовая сборка";
+        Text="Ритм 0.0.8  ·  Тестовая сборка";
         Icon=Icon.ExtractAssociatedIcon(Application.ExecutablePath);
         StartPosition=FormStartPosition.CenterScreen;
         MinimumSize=new Size(650,530);
@@ -112,8 +120,24 @@ class MainForm:Form{
             core.Settings.IsZoomControlEnabled=false;
             web.AllowExternalDrop=false;
             core.NewWindowRequested+=(s,e)=>e.Handled=true;
+            const string origin="https://ritm.invalid/";
             bool started=false;
-            core.NavigationStarting+=(s,e)=>{e.Cancel=started;started=true;};
+            core.NavigationStarting+=(s,e)=>{e.Cancel=started||e.Uri!=origin;started=true;};
+            // Синтетический адрес нужен для загрузки модулей и worker из памяти.
+            // Никакие запросы, в том числе из PDF, не должны уходить в сеть.
+            var changes=System.Net.WebUtility.HtmlEncode(Encoding.UTF8.GetString(Program.Resource("changes")));
+            var html=Encoding.UTF8.GetBytes(Encoding.UTF8.GetString(Program.Resource("app")).Replace("<!--changes-->",changes));
+            core.AddWebResourceRequestedFilter("*",CoreWebView2WebResourceContext.All);
+            core.WebResourceRequested+=(s,e)=>{
+                var uri=e.Request.Uri;
+                byte[] bytes=null;
+                if(uri==origin)bytes=html;
+                else if(uri==origin+"statement.mjs"||uri==origin+"pdf.min.mjs"||uri==origin+"pdf.worker.min.mjs")
+                    bytes=Program.Resource(uri.Substring(origin.Length));
+                e.Response=bytes==null ? env.CreateWebResourceResponse(null,404,"Not Found","") :
+                    env.CreateWebResourceResponse(new MemoryStream(bytes),200,"OK",
+                    "Cache-Control: no-store\r\nContent-Type: "+(uri==origin?"text/html":"text/javascript")+"; charset=utf-8");
+            };
             core.Settings.AreBrowserAcceleratorKeysEnabled=false;
             core.WebMessageReceived+=(s,e)=>{
 #if !TEST
@@ -128,7 +152,14 @@ class MainForm:Form{
             core.NavigationCompleted+=async(s,e)=>{
                 try {
                     await System.Threading.Tasks.Task.Delay(700);
-                    var result=await core.ExecuteScriptAsync(Encoding.UTF8.GetString(Program.Resource("test")));
+                    await core.ExecuteScriptAsync(Encoding.UTF8.GetString(Program.Resource("sample"))+"\n;"+
+                        Encoding.UTF8.GetString(Program.Resource("test")));
+                    string result="null";
+                    for(int i=0;i<100&&result=="null";i++){
+                        await System.Threading.Tasks.Task.Delay(100);
+                        result=await core.ExecuteScriptAsync("window.testResult");
+                    }
+                    if(!result.StartsWith("["))throw new Exception("Test failed: "+result);
                     File.WriteAllText(Path.Combine(Program.root,"result.txt"),result);
                     using(var output=File.Create(Path.Combine(Program.root,"screen.png")))
                         await core.CapturePreviewAsync(CoreWebView2CapturePreviewImageFormat.Png,output);
@@ -136,8 +167,7 @@ class MainForm:Form{
                 Close();
             };
 #endif
-            var changes=System.Net.WebUtility.HtmlEncode(Encoding.UTF8.GetString(Program.Resource("changes")));
-            core.NavigateToString(Encoding.UTF8.GetString(Program.Resource("app")).Replace("<!--changes-->",changes));
+            core.Navigate(origin);
         }catch(Exception ex){Program.Fail(ex);Close();}
     }
 }

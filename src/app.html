@@ -1,4 +1,4 @@
-<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; form-action 'none'; base-uri 'none'"><title>Ритм</title></head><body>
+<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; worker-src 'self'; style-src 'unsafe-inline'; form-action 'none'; base-uri 'none'"><title>Ритм</title></head><body>
 <div id="ritm27" lang="ru" aria-label="Ритм. Личные финансы">
 <style>
 #ritm27{--base:#141516;--panel:#1e1f21;--line:#323335;--fade:#b4b5b8;--ink:#f2f2f3;--mint:#a2d4be;--iris:#9fabe7;--sky:#a5a6ab;--apricot:#dadbdd;--coral:#f3a29b;--round:16px;color-scheme:dark;font:14px/1.4 "Segoe UI",sans-serif;font-variant-numeric:tabular-nums;letter-spacing:0;color:var(--ink);background:var(--base);border-radius:20px;container-type:inline-size}
@@ -165,6 +165,27 @@ html,body{margin:0;background:#141516;color-scheme:dark;font:14px "Segoe UI",san
 #editor input:not([type=checkbox]),#editor select{background:#161719;color:white;font:15px "Segoe UI";border:1px solid #44464b;border-radius:9px;padding:10px;width:100%}
 #editor label.inline{display:flex;align-items:center}
 #editor [data-erase]{color:var(--coral)}
+#editor:has(.bank-preview){width:min(730px,95vw);padding:20px;max-height:95vh}
+#editor .bank-preview{gap:12px;display:flex;flex-direction:column;max-height:calc(95vh - 43px)}
+#editor .bank-preview>*{flex-shrink:0}
+#editor .bank-totals{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;padding:14px;background:#171819;border-radius:12px}
+#editor .bank-totals>div,#editor .bank-target{display:grid;gap:4px;overflow-wrap:anywhere}
+#editor .bank-totals strong{font-size:16px}
+#editor .bank-list{overflow-y:auto;flex-shrink:1;min-height:84px;max-height:clamp(125px,32vh,360px);padding-right:7px;overscroll-behavior:contain}
+#editor .bank-matches{max-height:135px;overflow:auto}
+#editor .bank-row{display:grid;grid-template-columns:86px minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px 0;border-top:1px solid var(--line);font-size:13px;overflow-wrap:anywhere}
+#editor .bank-matches label,#editor .bank-meta p,#editor .bank-message{margin-top:10px}
+#editor .bank-matches summary,#editor .bank-meta summary{cursor:pointer;color:var(--mint)}
+#editor .bank-meta{font-size:13px;overflow-wrap:anywhere}
+#ritm27 .account-actions{flex-wrap:wrap}
+#ritm27 .bank-status{color:var(--mint);font-size:13px}
+@media(max-width:720px),(max-height:640px){
+ #editor:has(.bank-preview){padding:14px}
+ #editor .bank-preview{gap:9px;max-height:calc(95vh - 31px)}
+ #editor .bank-totals{padding:10px;gap:8px}
+ #editor .bank-totals strong{font-size:14px}
+}
+@media(max-width:590px){#editor .bank-totals{grid-template-columns:repeat(2,minmax(0,1fr))}}
 #saveStatus{color:#aaadb2;font-size:12px}
 #ritm27 footer{padding:0 24px 18px;color:#aaadb2;font-size:12px;display:flex;flex-wrap:wrap;justify-content:space-between}
 #ritm27 .schedule{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:6px 0 10px;border-bottom:1px solid var(--line);font-size:12px;color:var(--fade)}
@@ -311,7 +332,8 @@ html,body{margin:0;background:#141516;color-scheme:dark;font:14px "Segoe UI",san
  </nav>
  <div class="rt-date rt-group"><button data-shift="-1" aria-label="Предыдущий месяц">‹</button><span id="month"></span><button data-shift="1" aria-label="Следующий месяц">›</button></div>
 </header>
-<div class="rt-page" id="rt-content"></div><footer><button data-changes>Ритм 0.0.7 · Что нового</button><template id="releaseNotes"><!--changes--></template><span id="saveStatus">Журнал в папке data</span></footer><dialog id="editor"></dialog>
+<div class="rt-page" id="rt-content"></div><footer><button data-changes>Ритм 0.0.8 · Что нового</button><template id="releaseNotes"><!--changes--></template><span id="saveStatus">Журнал в папке data</span></footer><dialog id="editor"></dialog>
+<input type="file" id="statementFile" accept=".pdf,application/pdf" hidden>
 </div>
 <script>
 (()=>{try{
@@ -685,6 +707,7 @@ html,body{margin:0;background:#141516;color-scheme:dark;font:14px "Segoe UI",san
     ${walletSelect(old?.wallet)}
     ${field('date','Дата и время',editing?old.date:dt,'datetime-local','required min="1900-01-01T00:00" max="2099-12-31T23:59"')}
     ${field('note','Комментарий',old?.note||'','text','maxlength="140" placeholder="Необязательно"')}
+    ${old?.bank?bankInfo(old):''}
     ${loan?principalField(old):''}
     ${planned||planning?'':'<label class="inline"><input name="template" type="checkbox">Сохранить как шаблон</label>'}`}
     <span role="alert" class="rt-warn"></span>
@@ -1107,6 +1130,103 @@ html,body{margin:0;background:#141516;color-scheme:dark;font:14px "Segoe UI",san
  function walletSelect(id,name='wallet',label='Счёт'){
     return `<label>${label}<select name="${name}">${wallets.map(w=>`<option value="${w.id}" ${id===w.id?'selected':''}>${safe(w.name)}</option>`).join('')}</select></label>`
  }
+ const importButton='<button class="secondary" data-import>Импорт выписки</button>'
+ const bankFormat=new Intl.NumberFormat('ru-RU',{minimumFractionDigits:2,maximumFractionDigits:2})
+ const bankCash=n=>bankFormat.format(n/100).replace(/^-/,'−')+' ₽'
+ const picker=document.getElementById('statementFile')
+ let importStatus=''
+ function bankInfo(t){
+    const r=t.bank
+    if(!r)return ''
+    return `<details class="bank-meta"><summary>Сбер · ${safe(r.label)}</summary>
+      <p>${safe(r.description)}</p><p>Операция · ${prettyDate(r.date)} ${r.date.slice(11)} МСК · ${rub(r.amount)}</p>
+      <p>Проведено · ${prettyDate(r.posted)} · код ${safe(r.code)}</p><p>Остаток после операции · ${rub(r.balance)}</p></details>`
+ }
+ function importMessage(title,text){
+    dlg.innerHTML=`<div class="rt-head"><h2>${safe(title)}</h2><button data-close aria-label="Закрыть">✕</button></div><p class="rt-sub bank-message" role="status">${safe(text)}</p>`
+    dlg.querySelector('[data-close]').onclick=()=>dlg.close()
+    if(!dlg.open)dlg.showModal()
+ }
+ let request=0
+ picker.onchange=async()=>{
+    const file=picker.files[0]
+    if(!file)return
+    picker.value=''
+    const token=++request
+    importMessage('Читаем выписку','Проверяем формат PDF…')
+    const status=dlg.querySelector('[role=status]')
+    const active=()=>token===request&&dlg.open&&status.isConnected
+    try{
+       const mod=await import('./statement.mjs')
+       const statement=await mod.readStatement(file,(i,n)=>{status.textContent=`Сверяем операции и остатки · страница ${i} из ${n}`})
+       if(active())previewImport(mod,mod.prepareImport(data,statement))
+    }catch(error){
+       if(active())importMessage('Импорт остановлен',error.name==='Error'?error.message:'Не удалось прочитать выписку. Проверьте PDF и версию WebView2.')
+    }
+ }
+ function previewImport(mod,plan){
+    const {name,statement,additions,wallet,shift}=plan
+    const {from,to,rows,opening,income,expense,closing}=statement
+    const matches=additions.filter(a=>a.candidates.length)
+    const seen=rows.length-additions.length
+    const metric=(label,amount,cls='')=>`<div><span class="rt-sm">${label}</span><strong class="${cls}">${bankCash(amount)}</strong></div>`
+    const sample=additions.slice().reverse().map(({r,category,note})=>`
+       <div class="bank-row"><span class="rt-sm">${prettyDate(r.date)}<br>${r.date.slice(11)} МСК</span>
+       <div>${safe(note)}<div class="rt-sm">${safe(category)} · ${safe(r.label)}</div></div>
+       <strong class="${r.amount>0?'rt-mint':''}">${r.amount>0?'+':''}${bankCash(r.amount)}</strong></div>`).join('')
+    const choices=matches.map(({r,note,candidates},i)=>`<label>${prettyDate(r.date)} · ${safe(note)} · ${rub(r.amount)}
+       <select required data-match="${i}"><option value="">Выберите действие</option>
+       ${candidates.map(({t,type},j)=>`<option value="${j}">Связать · ${prettyDate(t.date)} · ${type!=='bank'?'Перевод':safe(t.note||t.category)}</option>`).join('')}
+       <option value="-1">Добавить отдельно</option></select></label>`).join('')
+    dlg.innerHTML=`<form class="bank-preview">
+      <div class="rt-head"><h2>Выписка Сбера</h2><button type="button" aria-label="Закрыть" data-close>✕</button></div>
+      <div class="rt-head"><strong>${prettyDate(from)} — ${prettyDate(to)}</strong><span class="rt-sub">Операций · ${rows.length} · время МСК</span></div>
+      <div class="bank-totals">${metric('На начало',opening)}${metric('Поступило',income,'rt-mint')}${metric('Списано',expense)}${metric('На конец',closing)}</div>
+      <div class="bank-target"><strong>${wallet?'Счёт':'Новый счёт'} · ${safe(name)}</strong>
+      <span class="rt-sm">${!wallet?'Начальный остаток из выписки добавится один раз. Записи на других счетах сохранятся отдельно.':shift?'Начальный остаток изменится на '+rub(shift)+'.':'Начальный остаток сохранится.'}</span></div>
+      ${matches.length?`<details open class="bank-matches"><summary>Возможные совпадения · ${matches.length}</summary>${choices}</details>`:''}
+      <div class="rt-head"><strong>${additions.length?'К обработке · '+additions.length:'Все операции уже в журнале'}</strong>
+      <span class="rt-sm">Уже учтено · ${seen}</span></div>
+      ${sample?`<div class="bank-list" tabindex="0" aria-label="Новые операции">${sample}</div>
+      <p class="rt-sm">Новые поступления попадут в «Другой доход». Проверьте переводы и возвраты. Перед импортом «Ритм» сохранит копию текущего журнала.</p>`:''}
+      <span role="alert" class="rt-warn" hidden></span>
+      <div class="rt-flex"><button type="button" data-close>${sample?'Отмена':'Закрыть'}</button>
+      ${sample?'<button type="submit" class="rt-action" data-apply>Подтвердить импорт</button>':''}</div></form>`
+    dlg.scrollTop=0
+    dlg.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>dlg.close())
+    dlg.querySelector('form').onsubmit=event=>{
+       event.preventDefault()
+       if(!additions.length)return
+       const fail=text=>{
+          const el=dlg.querySelector('[role=alert]')
+          el.textContent=text;el.hidden=false;el.scrollIntoView({block:'nearest'})
+       }
+       for(const el of dlg.querySelectorAll('[data-match]')){
+          if(el.value==='')return fail('Выберите действие для каждого совпадения.')
+          matches[+el.dataset.match].choice=+el.value
+       }
+       let next
+       try{next=mod.applyImport(data,plan,newUid(),rid())}
+       catch(error){return fail(error.message)}
+       try{
+          const json=JSON.stringify(next)
+          if(bridge)bridge.SaveImport(json)
+          else{
+             if(localStorage.ritm)localStorage.ritmBeforeImport=localStorage.ritm
+             storeApi.Save(json)
+          }
+       }catch{return fail('Не удалось записать копию или журнал. Проверьте доступ к папке data. Импорт отменён.')}
+       const added=next.entries.length-data.entries.length
+       data.entries=next.entries
+       wallets.splice(0,wallets.length,...next.wallets)
+       transfers.splice(0,transfers.length,...next.transfers)
+       importStatus=`${name} · добавлено ${added} · связано ${additions.length-added} · уже учтено ${seen}`
+       document.getElementById('saveStatus').textContent='Импорт сохранён в data/finance.json'
+       dlg.close()
+       view='accounts'
+       render()
+    }
+ }
  function accounts(){
     const items=s.payments.map((p,i)=>({p,i,part:installment(p,month)}))
        .filter(({p,part})=>p.kind!=='estimate'&&part.left&&!part.pending&&!data.skipped[part.key]&&(p.kind==='bank'||!part.paid))
@@ -1119,6 +1239,7 @@ html,body{margin:0;background:#141516;color-scheme:dark;font:14px "Segoe UI",san
        return `<section class="rt-box pot wallet-card">
        <div class="rt-head"><h2>${safe(w.name)}</h2><button class="secondary" data-wallet="${w.id}">Изменить</button></div>
        <div class="rt-sm">${safe(w.kind)}${w.id==='main'?' · по умолчанию':''}</div>
+       ${w.sber?`<div class="rt-sm">Выписка · ${prettyDate(w.sber.from)} — ${prettyDate(w.sber.to)} · на конец ${rub(w.sber.closing)}</div>`:''}
        <div class="rt-huge ${total<0?'rt-warn':'rt-mint'}" data-balance="${w.id}">${rub(total)}</div>
        ${bills.map(({p,i,part})=>`<button class="rt-flex" data-go="payments" data-edit="${i}"><span class="rt-sub">${p.day?prettyDate(dueDate(p,month)):'Без даты'} · ${safe(p.name)}</span><strong>${rub(part.left)}</strong></button>`).join('')}
        ${planned.map(t=>`<button class="rt-flex" data-once="${safe(t.planId)}"><span class="rt-sub">${prettyDate(t.date)} · ${safe(t.note||t.category)}</span><strong>${rub(-t.amount)}</strong></button>`).join('')}
@@ -1126,7 +1247,8 @@ html,body{margin:0;background:#141516;color-scheme:dark;font:14px "Segoe UI",san
        </section>`
     }).join('')
     const rows=transfers.slice().reverse().sort((a,b)=>b.date.localeCompare(a.date))
-    return `${title('Мои счета',`<div class="rt-group">${wallets.length>1?'<button class="secondary" data-transfer="">Перевести</button>':''}<button class="rt-action" data-wallet="">＋ Новый счёт</button></div>`)}
+    return `${title('Мои счета',`<div class="rt-group account-actions">${importButton}${wallets.length>1?'<button class="secondary" data-transfer="">Перевести</button>':''}<button class="rt-action" data-wallet="">＋ Новый счёт</button></div>`)}
+       ${importStatus?`<div class="rt-wide bank-status" role="status">${safe(importStatus)}</div>`:''}
        <div class="rt-wide rt-sm">Балансы за всё время · списания за ${monthText()}. Автозаписи уже вычтены. Лимиты и накопления учитываются отдельно в общем бюджете.</div>
        ${cards}
        <section class="rt-box rt-wide pot"><div class="rt-head"><h2>Переводы между счетами</h2>${button('payments','Настроить списания')}</div>
@@ -1190,7 +1312,7 @@ html,body{margin:0;background:#141516;color-scheme:dark;font:14px "Segoe UI",san
    const rows=filtered??forMonth()
    const plus=sum(rows.filter(t=>t.amount>0).map(t=>t.amount)),minus=plus-sum(rows.map(t=>t.amount))
    const list=short?rows.slice(0,4):rows
-   return `<section class="rt-wide rt-box" id="journal"><div class="rt-head"><h2>${filtered?safe(reportCategory):short?'Последние операции':'Операции за месяц'}</h2>${filtered?'<button data-clearcategory>Закрыть ×</button>':''}<span class="rt-sub">Доходы ${cash(plus/100)}　Расходы ${cash(minus/100)}</span></div>
+   return `<section class="rt-wide rt-box" id="journal"><div class="rt-head"><h2>${filtered?safe(reportCategory):short?'Последние операции':'Операции за месяц'}</h2>${!short&&!filtered?importButton:''}${filtered?'<button data-clearcategory>Закрыть ×</button>':''}<span class="rt-sub">Доходы ${cash(plus/100)}　Расходы ${cash(minus/100)}</span></div>
    ${!filtered&&!short&&data.templates.length?`<div class="templates"><span class="rt-sub">Шаблоны</span>${data.templates.map((t,i)=>`<span><button data-tpl="${i}">${safe(t.note||t.category)} · ${cash(t.amount/100)}</button><button aria-label="Убрать шаблон" data-drop="${i}">×</button></span>`).join('')}</div>`:''}
    ${list.map(t=>`<button class="entry" data-id="${t.id}"><span class="rt-sub">${t.date.slice(8,10)}.${t.date.slice(5,7)} · ${t.date.slice(11)}</span><span>${safe(t.category)}</span><span class="rt-sub">${safe(t.note)}${wallets.length>1?(t.note?' · ':'')+walletLabel(t):''}</span><strong>${t.amount>0?'+':''}${cash(t.amount/100)}</strong>${icon('pen',14)}</button>`).join('')||'<div class="rt-notice">За этот месяц записей пока нет. Добавьте расход или подтвердите поступление кнопкой «Доход».</div>'}
    ${short&&rows.length?button('journal','Все операции'):''}</section>`
@@ -1203,6 +1325,7 @@ html,body{margin:0;background:#141516;color-scheme:dark;font:14px "Segoe UI",san
  }
  function action(b){
     const d=b.dataset
+    if(d.import!==undefined){picker.click();return true}
     if(d.changes!==undefined){
        const notes=document.getElementById('releaseNotes').content.textContent
        const sections=notes.split(/^## /m).slice(1)
