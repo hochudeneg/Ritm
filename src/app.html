@@ -177,6 +177,38 @@ html,body{margin:0;background:#141516;color-scheme:dark;font:14px "Segoe UI",san
 #editor select{min-width:0}
 #editor label{min-width:0}
 @container(max-width:850px){#ritm27 .rt-tabbar{order:3;flex:1 0 100%}#ritm27 .entry{grid-template-columns:110px 1fr auto 20px}#ritm27 .entry span:nth-child(3){grid-row:2;grid-column:2/-1}#ritm27 .entry span:empty{display:none}}
+#ritm27 .metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin:18px 0}
+#ritm27 .metric{display:grid;gap:4px;align-content:start}
+#ritm27 .metric+.metric{border-left:1px solid var(--line);padding-left:18px}
+#ritm27 .metric .rt-num{font-size:clamp(17px,2.4cqw,26px)}
+#ritm27 .legend{display:flex;gap:16px;flex-wrap:wrap;font-size:12px;color:var(--fade)}
+#ritm27 .legend i{display:inline-block;width:9px;height:9px;border-radius:3px;background:var(--tone);margin-right:6px}
+#ritm27 .months{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:4px;margin:12px 0 8px}
+#ritm27 .months button{display:grid;grid-template-rows:108px auto;gap:8px;align-items:end;justify-content:stretch;color:var(--fade);font-weight:400;font-size:12px;padding:8px 0}
+#ritm27 .months button[aria-pressed=true]{background:#303237;color:var(--ink);font-weight:600}
+#ritm27 .bars{display:flex;justify-content:center;align-items:end;gap:3px;height:100%;border-bottom:1px solid #494b51}
+#ritm27 .bars i{width:26%;max-width:22px;border-radius:4px 4px 0 0;background:var(--tone)}
+#ritm27 .bars:empty:after{content:"·";color:#777;margin-bottom:3px}
+#ritm27 .salaryBars{position:relative;display:flex;flex-direction:column-reverse;justify-content:flex-start;align-items:center;gap:0}
+#ritm27 .salaryBars i{width:53%;max-width:38px;border-radius:0}
+#ritm27 .salaryBars i:last-of-type{border-radius:4px 4px 0 0}
+#ritm27 .salaryBars b{position:absolute;left:0;right:0;border-bottom:1px dashed #dedfe4;pointer-events:none}
+#ritm27 .breakdown{display:grid;gap:4px;margin-top:12px}
+#ritm27 .breakdown button{display:grid;justify-content:stretch;text-align:left;width:100%;gap:7px;padding:10px 6px}
+#ritm27 .breakdown .rt-flex{flex-wrap:wrap;font-size:13px;font-weight:400}
+#ritm27 .track{height:6px;background:#ffffff0b;border-radius:4px;overflow:hidden;display:block}
+#ritm27 .track i{display:block;height:100%;border-radius:4px;background:var(--tone)}
+#ritm27 .gross-panel{display:grid;align-content:start;gap:14px}
+#ritm27 .gross-panel .rt-flex{flex-wrap:wrap;font-size:13px}
+#ritm27 .gross-panel .rt-link{justify-self:start;padding:0}
+#ritm27 .gross-panel .rt-detail{margin:0}
+#ritm27 .flow-toggle{display:flex;flex-wrap:wrap;gap:2px}
+#ritm27 .flow-toggle button{font-size:13px;min-height:31px;color:var(--fade)}
+#ritm27 .flow-toggle button[aria-pressed=true]{color:var(--ink);background:#303237}
+#ritm27 .report-summary{min-height:20px;line-height:1.55}
+#ritm27 .rt-tabbar{flex-wrap:wrap}
+@container(max-width:980px){#ritm27 .rt-tabbar{order:3;flex:1 0 100%;justify-content:space-between}}
+@container(max-width:620px){#ritm27 .months{grid-template-columns:repeat(6,minmax(0,1fr))}#ritm27 .months button{grid-template-rows:70px auto}#ritm27 .metrics{grid-template-columns:1fr;gap:10px}#ritm27 .metric+.metric{border:0;padding:0}}
 </style>
 <header class="rt-top">
  <div class="rt-name"><svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="10" fill="currentColor"/><path d="M5 18h5l4-9 4.5 14 3.5-9h5" stroke="#1a1b1c" stroke-width="2.7" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>Ритм</div>
@@ -184,11 +216,12 @@ html,body{margin:0;background:#141516;color-scheme:dark;font:14px "Segoe UI",san
  <button class="cursor-interaction" data-go="home" aria-pressed="true">Обзор</button><button data-go="journal">Операции</button>
  <button class="cursor-interaction" data-go="budget" aria-pressed="false">Бюджет</button>
  <button class="cursor-interaction" data-go="payments" aria-pressed="false">Платежи</button>
+ <button data-go="analytics" aria-pressed="false">Аналитика</button>
  <button class="cursor-interaction" data-go="goal" aria-pressed="false">Цель</button>
  </nav>
  <div class="rt-date rt-group"><button data-shift="-1" aria-label="Предыдущий месяц">‹</button><span id="month"></span><button data-shift="1" aria-label="Следующий месяц">›</button></div>
 </header>
-<div class="rt-page" id="rt-content"></div><footer><span>Ритм 0.0.1 · Тестовая сборка</span><span id="saveStatus">Журнал в папке data</span></footer><dialog id="editor"></dialog>
+<div class="rt-page" id="rt-content"></div><footer><span>Ритм 0.0.2 · Тестовая сборка</span><span id="saveStatus">Журнал в папке data</span></footer><dialog id="editor"></dialog>
 </div>
 <script>
 (()=>{try{
@@ -450,12 +483,156 @@ html,body{margin:0;background:#141516;color-scheme:dark;font:14px "Segoe UI",san
     dlg.showModal()
     dlg.querySelector('input').select()
  }
- function journal(short=false){
-   const rows=forMonth()
+ let reportCategory='',reportFlow='expense',reportMode='money'
+ const reportMonths=['Янв','Фев','Мар','Апр','Май','Июн','Июл','Авг','Сен','Окт','Ноя','Дек']
+ const previous=m=>m.slice(5)==='01'?(Number(m.slice(0,4))-1)+'-12':m.slice(0,5)+pad(Number(m.slice(5))-1)
+ function grossEditor(){
+    const initial=data.gross?.[month]
+    const value=k=>initial?.[k]==null?'':pricetext(initial[k])
+    dlg.innerHTML=`<form><div class="rt-head"><h2>Начисления за ${monthText()}</h2><button type="button" data-close>✕</button></div>
+    <div class="rt-sm">Введите суммы до налогов за весь месяц, без премий и подработок. Баланс останется прежним. Если начислений не было, укажите 0.</div>
+    ${field('work','Основная работа и заказы, ₽',value('work'),'text','inputmode="decimal" autofocus')}
+    ${field('school','Преподавание, ₽',value('school'),'text','inputmode="decimal"')}
+    <div role="alert" class="rt-warn"></div>
+    <div class="rt-flex"><button type="button" data-close>Отмена</button><button type="submit" class="rt-action">Сохранить</button></div></form>`
+    dlg.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>dlg.close())
+    dlg.querySelector('form').onsubmit=e=>{
+       e.preventDefault()
+       const f=Object.fromEntries(new FormData(e.target))
+       const parse=x=>x.trim()?cents(x):null
+       const work=parse(f.work),school=parse(f.school)
+       if([work,school].some(x=>x!==null&&!(x>=0))){
+          dlg.querySelector('[role=alert]').textContent='Введите положительную сумму или ноль с точностью до копейки.'
+          return
+       }
+       data.gross??={}
+       if(work===null&&school===null)delete data.gross[month]
+       else data.gross[month]={work,school}
+       if(persist()){dlg.close();render()}
+    }
+    dlg.showModal()
+ }
+ const grossTotal=m=>{
+    const g=data.gross?.[m]
+    return g?.work==null||g.school==null?null:g.work+g.school
+ }
+ const diffLabel=(n,base)=>{
+    if(base===null||n===null)return 'Нет данных для сравнения'
+    const d=n-base
+    if(!d)return 'Без изменений'
+    return (d>0?'+':'')+cash(d/100)+(base>0?' · '+(d>0?'+':'')+fmt.format(d/base*100)+'%':'')
+ }
+ function grossCard(){
+    const g=data.gross?.[month],total=grossTotal(month),goal=target()*100
+    const prior=previous(month)
+    const lastFull=month===localNow().slice(0,7)?prior:month
+    const series=[previous(previous(lastFull)),previous(lastFull),lastFull].map(grossTotal)
+    const avg=series.every(n=>n!==null)?cash(Math.round(sum(series)/3)/100):'Нужно 3 месяца'
+    const line=(label,n)=>`<div class="rt-flex"><span class="rt-sub">${label}</span><strong>${n==null?'—':cash(n/100)}</strong></div>`
+    return `<section class="rt-box gross-panel">
+      <div class="rt-head"><h2>К цели по доходу</h2><span class="rt-sm">До налогов</span></div>
+      ${line('Основная работа',g?.work)}${line('Преподавание',g?.school)}
+      <div class="rt-detail"><span>Начислено</span><strong class="rt-pay" id="grossTotal">${total===null?'—':cash(total/100)}</strong></div>
+      ${total!==null&&goal>0?`<span class="track"><i style="--tone:var(--iris);width:${Math.min(100,total*100/goal)}%"></i></span>
+      <div class="rt-sub" id="goalGap">${total>=goal?'Цель достигнута':'Осталось '+cash((goal-total)/100)} · цель ${cash(goal/100)}</div>`:`<div class="rt-sub">${!goal?'Укажите цель во вкладке «Цель».':'Заполните обе суммы, чтобы увидеть прогресс.'}</div>`}
+      <div class="rt-flex"><span class="rt-sm">К прошлому месяцу</span><span class="rt-sm">${diffLabel(total,grossTotal(prior))}</span></div>
+      <div class="rt-flex"><span class="rt-sm">Среднее за 3 полных месяца</span><span class="rt-sm">${avg}</span></div>
+      <button class="rt-link" data-gross>${icon('pen',14)} ${g?'Изменить':'Внести'} начисления</button>
+    </section>`
+ }
+ function analytics(){
+    const now=localNow(),current=now.slice(0,7),year=month.slice(0,4),prior=previous(month)
+    const booked=data.entries.filter(t=>!outstanding(t)&&t.date<=now)
+    const summarize=(m,day=31)=>{
+       let income=0,expense=0,count=0
+       for(const t of booked){
+          if(!t.date.startsWith(m)||+t.date.slice(8,10)>day)continue
+          if(t.amount>0)income+=t.amount
+          else expense-=t.amount
+          count++
+       }
+       return {income,expense,net:income-expense,count}
+    }
+    const nowDays=month===current?Math.min(+now.slice(8,10),daysIn(prior)):31
+    const period=summarize(month),compared=summarize(month,nowDays),old=summarize(prior,nowDays)
+    const months=reportMonths.map((label,i)=>{
+       const m=year+'-'+pad(i+1)
+       return {m,label,...summarize(m)}
+    })
+    const highest=Math.max(1,...months.flatMap(r=>[r.income,r.expense]))
+    const compare=(label,k)=>{
+       const hasCompare=old.count&&compared.count
+       return `<div class="metric"><span class="rt-sub">${label}</span><strong data-total="${k}" class="rt-num">${period.count?cash(period[k]/100):'—'}</strong>
+       <span class="rt-sm" data-delta="${k}">${hasCompare?diffLabel(compared[k],old[k]):'Нет данных для сравнения'}</span></div>`
+    }
+    const rect=(v,color)=>v>0?`<i style="height:${Math.max(2,v*100/highest)}%;--tone:${color}"></i>`:''
+    const description=x=>x.label+' · '+(x.count?`Поступления ${cash(x.income/100)} · расходы ${cash(x.expense/100)}`:'Нет записей')
+    const bars=months.map(x=>`<button data-period="${x.m}" aria-pressed="${month===x.m}" aria-label="${description(x)}" title="${description(x)}">
+      <span class="bars">${rect(x.income,'#91c7b1')}${rect(x.expense,'#a2acea')}</span>${x.label}</button>`).join('')
+    const expenses=reportFlow==='expense'
+    const rows=forMonth().filter(t=>t.date<=now&&!outstanding(t)&&(t.amount<0)===expenses)
+    const byCategory=new Map()
+    for(const t of rows)byCategory.set(t.category,(byCategory.get(t.category)||0)+Math.abs(t.amount))
+    if(!byCategory.has(reportCategory))reportCategory=''
+    const breakdown=[...byCategory.entries()].sort((a,b)=>b[1]-a[1]).map(([category,n])=>{
+       const share=n/period[reportFlow]*100
+       return `<button data-category="${safe(category)}" aria-pressed="${reportCategory===category}">
+       <span class="rt-flex"><span>${safe(category)}</span><strong>${cash(n/100)} <span class="rt-sm">· ${fmt.format(share)}%</span></strong></span>
+       <span class="track"><i style="width:${share}%;--tone:${expenses?'#a2acea':'#91c7b1'}"></i></span></button>`
+    }).join('')
+    const details=reportCategory?journal(false,rows.filter(t=>t.category===reportCategory)):''
+    const pending=forMonth().filter(outstanding)
+    const comparison=month===current&&nowDays===1?'Сравнение с 1-м числом прошлого месяца':month===current?`Сравнение с прошлым месяцем · первые ${nowDays} дн.`:'Изменение к прошлому месяцу'
+    const salary=reportMode==='salary'
+    const salaryTop=Math.max(1,target()*100,...months.map(x=>grossTotal(x.m)||0))*1.12
+    const salaryBar=(v,color)=>v>0?`<i style="height:${v*100/salaryTop}%;--tone:${color}"></i>`:''
+    const earned=x=>grossTotal(x.m)===null?x.label+' · Нет полных данных':x.label+' · Начислено '+cash(grossTotal(x.m)/100)+' · '+diffLabel(grossTotal(x.m),grossTotal(previous(x.m)))
+    const grossBars=salary?months.map(x=>{
+       const g=data.gross?.[x.m],label=earned(x)
+       const colored=grossTotal(x.m)===null?'':salaryBar(g.work,'#91c7b1')+salaryBar(g.school,'#a2acea')
+       return `<button data-period="${x.m}" aria-pressed="${month===x.m}" aria-label="${label}" title="${label}">
+       <span class="bars salaryBars">${colored}${target()>0?`<b style="bottom:${target()*10000/salaryTop}%"></b>`:''}</span>${x.label}</button>`
+    }).join(''):''
+    const selected=months[+month.slice(5)-1]
+    return `<section class="rt-box rt-wide">
+      <div class="rt-head"><div class="flow-toggle">
+      <button data-report="money" aria-pressed="${!salary}">Движение денег</button>
+      <button data-report="salary" aria-pressed="${salary}">Заработок до налогов</button></div><strong>${year}</strong></div>
+      ${salary?`<div class="rt-detail legend"><span><i style="--tone:#91c7b1"></i>Основная работа</span><span><i style="--tone:#a2acea"></i>Преподавание</span><span>┄ Цель · ${cash(target())}</span></div>
+      <div class="months">${grossBars}</div>
+      <div class="rt-sm report-summary" id="inspect">${earned(selected)}</div>
+      <div class="rt-head"><span class="rt-sm">Без премий и подработок. Для каждого месяца укажите обе суммы.</span><button class="rt-link" data-gross>${icon('pen',14)} Начисления за ${monthText()}</button></div>`:`
+      <div class="metrics">${compare('Поступило на руки','income')}${compare('Потрачено','expense')}${compare('Разница','net')}</div>
+      <div class="rt-head"><span class="rt-sm report-summary">${comparison}</span><div class="legend"><span><i style="--tone:#91c7b1"></i>Поступления</span><span><i style="--tone:#a2acea"></i>Расходы</span></div></div>
+      <div class="months">${bars}</div>
+      <div class="rt-sm report-summary" id="inspect">${description(months[+month.slice(5)-1])}</div>
+      ${pending.length?`<div class="rt-notice">Ждут сверки и не входят в график · ${cash(-sum(pending.map(t=>t.amount))/100)} ${button('payments','К платежам')}</div>`:''}`}
+    </section>
+    <section class="rt-box">
+      <div class="rt-head"><h2>Структура за месяц</h2><div class="flow-toggle">
+      <button data-flow="expense" aria-pressed="${expenses}">Расходы</button><button data-flow="income" aria-pressed="${!expenses}">Доходы</button></div></div>
+      <div class="breakdown">${breakdown||`<div class="rt-notice">Пока нет подтверждённых ${expenses?'расходов':'поступлений'} за этот месяц.</div>`}</div>
+      ${breakdown?'<div class="rt-sm rt-gap">Выберите строку, чтобы увидеть операции.</div>':''}
+    </section>${grossCard()}${details}`
+ }
+ function inspectMonth(ev){
+    const btn=ev.target.closest('[data-period]')
+    if(btn)page.querySelector('#inspect').textContent=btn.getAttribute('aria-label')
+ }
+ page.addEventListener('pointerover',inspectMonth)
+ page.addEventListener('focusin',inspectMonth)
+ page.addEventListener('pointerout',e=>{
+    if(e.target.closest('[data-period]')&&!e.relatedTarget?.closest?.('[data-period]')){
+       const selected=page.querySelector('[data-period][aria-pressed=true]')
+       if(selected)page.querySelector('#inspect').textContent=selected.getAttribute('aria-label')
+    }
+ })
+ function journal(short=false,filtered=null){
+   const rows=filtered??forMonth()
    const plus=sum(rows.filter(t=>t.amount>0).map(t=>t.amount)),minus=plus-sum(rows.map(t=>t.amount))
    const list=short?rows.slice(0,4):rows
-   return `<section class="rt-wide rt-box"><div class="rt-head"><h2>${short?'Последние операции':'Операции за месяц'}</h2><span class="rt-sub">Доходы ${cash(plus/100)}　Расходы ${cash(minus/100)}</span></div>
-   ${!short&&data.templates.length?`<div class="templates"><span class="rt-sub">Шаблоны</span>${data.templates.map((t,i)=>`<span><button data-tpl="${i}">${safe(t.note||t.category)} · ${cash(t.amount/100)}</button><button aria-label="Убрать шаблон" data-drop="${i}">×</button></span>`).join('')}</div>`:''}
+   return `<section class="rt-wide rt-box" id="journal"><div class="rt-head"><h2>${filtered?safe(reportCategory):short?'Последние операции':'Операции за месяц'}</h2>${filtered?'<button data-clearcategory>Закрыть ×</button>':''}<span class="rt-sub">Доходы ${cash(plus/100)}　Расходы ${cash(minus/100)}</span></div>
+   ${!filtered&&!short&&data.templates.length?`<div class="templates"><span class="rt-sub">Шаблоны</span>${data.templates.map((t,i)=>`<span><button data-tpl="${i}">${safe(t.note||t.category)} · ${cash(t.amount/100)}</button><button aria-label="Убрать шаблон" data-drop="${i}">×</button></span>`).join('')}</div>`:''}
    ${list.map(t=>`<button class="entry" data-id="${t.id}"><span class="rt-sub">${t.date.slice(8,10)}.${t.date.slice(5,7)} · ${t.date.slice(11)}</span><span>${safe(t.category)}</span><span class="rt-sub">${safe(t.note)}</span><strong>${t.amount>0?'+':''}${cash(t.amount/100)}</strong>${icon('pen',14)}</button>`).join('')||'<div class="rt-notice">За этот месяц записей пока нет. Добавьте расход или подтвердите поступление кнопкой «Доход».</div>'}
    ${short&&rows.length?button('journal','Все операции'):''}</section>`
  }
@@ -467,7 +644,13 @@ html,body{margin:0;background:#141516;color-scheme:dark;font:14px "Segoe UI",san
  }
  function action(b){
     const d=b.dataset
-    if(d.config!==undefined)configure(+d.config)
+    if(d.period){chooseMonth(d.period);reportCategory='';render();page.querySelector('[aria-pressed=true][data-period]')?.focus({preventScroll:true})}
+    else if(d.report){reportMode=d.report;render()}
+    else if(d.flow){reportFlow=d.flow;reportCategory='';render()}
+    else if(d.category){reportCategory=d.category;render();page.querySelector('#journal')?.scrollIntoView({block:'nearest'})}
+    else if(d.clearcategory!==undefined){reportCategory='';render()}
+    else if(d.gross!==undefined)grossEditor()
+    else if(d.config!==undefined)configure(+d.config)
     else if(d.pay!==undefined)paymentDialog(+d.pay)
     else if(d.alerts!==undefined)openAlerts()
     else if(d.new)edit(d.new)
@@ -640,7 +823,7 @@ html,body{margin:0;background:#141516;color-scheme:dark;font:14px "Segoe UI",san
     scheduleTick(true)
     root.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.go===view)))
     document.getElementById('month').textContent=monthText()
-    page.innerHTML=bar()+alertBox()+({home,budget,payments,goal,journal:()=>journal()})[view](totals())+(view==='home'?journal(true):'')
+    page.innerHTML=bar()+alertBox()+({home,budget,payments,goal,analytics,journal:()=>journal()})[view](totals())+(view==='home'?journal(true):'')
     update()
  }
  const focusInput=key=>{

@@ -16,7 +16,7 @@ foreach ($component in 'Core','WinForms'){
 }
 if ($Test) { $flags+=@('/define:TEST','/out:build/Test.exe','/resource:tests/native.js,test') }
 else {
-    $dist = -join ([char[]](0x420,0x438,0x442,0x43C))
+    $dist = "build\portable"
     [void][IO.Directory]::CreateDirectory("$PSScriptRoot\$dist\licenses")
     Copy-Item src/WebView2-*.txt -Destination "$dist\licenses"
     $flags+="/out:$dist\Ritm.exe"

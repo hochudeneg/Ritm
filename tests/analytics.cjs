@@ -1,0 +1,81 @@
+const {chromium}=require('playwright')
+const assert=require('node:assert/strict')
+const path=require('node:path')
+const {pathToFileURL}=require('node:url')
+;(async()=>{
+ const browser=await chromium.launch({channel:'chrome',headless:true})
+ try{
+ const p=await browser.newPage({viewport:{width:1150,height:940},timezoneId:'Europe/Moscow'})
+ const errors=[]
+ p.on('pageerror',e=>errors.push(e.message))
+ p.setDefaultTimeout(3000)
+ await p.clock.install({time:new Date('2027-04-10T12:00:00+03:00')})
+ await p.goto(pathToFileURL(path.resolve(__dirname,'../src/app.html')).href)
+ const click=x=>p.locator(x).first().click()
+ const cash=async sel=>(await p.locator(sel).innerText()).replace(/\s/g,'')
+ const report=()=>click('nav [data-go=analytics]')
+ await report()
+ assert.equal(await cash('[data-total=income]'),'—')
+ const items=[
+ ['2026-12-16',500,'Основная работа'],['2027-01-02',30000,'Основная работа'],
+ ['2027-01-15',-17000,'Подписки'],['2027-02-01',42000,'Основная работа'],['2027-02-05',-25000,'Одежда'],
+ ['2027-03-01',40000,'Основная работа'],['2027-03-25',80000,'Премия'],['2027-03-08',-32000,'Работа и инструменты'],
+ ['2027-04-04',48000,'Основная работа'],['2027-04-02',2000,'Преподавание'],
+ ['2027-04-01',-10000,'Кредиты'],['2027-04-05',-5800,'Продукты и питание'],['2027-04-06',-1300,'Транспорт'],
+ ['2027-04-06',-600,'Подписки',true],['2027-04-29',40000,'Премия']]
+ await p.evaluate(rows=>{
+ const entries=rows.map(([date,amount,category,automatic],i)=>({date:date+'T08:00',amount:amount*100,category,automatic,id:i+100,note:'',slot:automatic?'2027-04/dummy':undefined}))
+ localStorage.ritm=JSON.stringify({version:1,opening:0,entries,templates:[],plans:{},removed:null,goal:75000})
+ },items)
+ await p.reload();await report()
+ assert.equal(await cash('[data-total=income]'),'50000₽')
+ assert.equal(await cash('[data-total=expense]'),'17100₽')
+ assert.equal(await cash('[data-total=net]'),'32900₽')
+ assert.equal(await cash('[data-delta=income]'),'+10000₽·+25%')
+ assert.match(await cash('.rt-notice'),/600₽/)
+ const balance=await cash('[data-new=opening]')
+ await click('[data-gross]')
+ await p.fill('[name=work]','52000')
+ await p.fill('[name=school]','6000')
+ await click('button[type=submit]')
+ assert.match(await cash('#goalGap'),/17000₽/)
+ assert.equal(await cash('[data-new=opening]'),balance)
+ await p.reload();await report()
+ assert.equal(await cash('#grossTotal'),'58000₽')
+ await click('[data-report=salary]')
+ assert.equal(await p.locator('.salaryBars i').count(),2)
+ const baseline=await p.locator('[data-period="2027-04"] .salaryBars').evaluate(bar=>
+    bar.getBoundingClientRect().bottom-bar.querySelector('i').getBoundingClientRect().bottom)
+ assert(baseline>=0&&baseline<=1.5,'Столбцы должны начинаться с нулевой отметки')
+ assert.match(await cash('#inspect'),/58000₽/)
+ await click('[data-period="2027-03"]')
+ await click('[data-gross]')
+ await p.fill('[name=work]','50000')
+ await p.fill('[name=school]','0')
+ await click('button[type=submit]')
+ await click('[data-period="2027-04"]')
+ assert.match(await cash('#inspect'),/16%/)
+ assert.equal(await p.locator('.salaryBars i').count(),3)
+ if(process.env.RITM_PREVIEW)await p.screenshot({path:'build/salary.png',fullPage:true})
+ await click('[data-report=money]')
+ for(const w of [1150,850,650]){
+   await p.setViewportSize({width:w,height:940})
+   assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true)
+   if(process.env.RITM_PREVIEW)await p.screenshot({path:'build/analytics-'+w+'.png',fullPage:true})
+ }
+ await click('[data-category="Кредиты"]')
+ assert.equal(await p.locator('#journal .entry').count(),1)
+ await click('.entry')
+ await p.fill('[name=amount]','10100,15')
+ await click('button[type=submit]')
+ assert.equal(await cash('[data-total=expense]'),'17200,15₽')
+ await click('[data-flow=income]');await click('[data-category="Преподавание"]')
+ assert.equal(await p.locator('#journal .entry').count(),1)
+ await click('[data-period="2027-01"]')
+ assert.equal(await cash('[data-delta=income]'),'+29500₽·+5900%')
+ await click('[data-shift="-1"]')
+ assert.equal(await cash('[data-total=income]'),'500₽')
+ assert.deepEqual(errors,[])
+ console.log('OK: confirmed entries, comparable dates, January vs December, categories, drill-down, gross pay and persistence')
+ }finally{await browser.close()}
+})().catch(err=>{console.error(err);process.exitCode=1})
