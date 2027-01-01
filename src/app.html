@@ -209,6 +209,28 @@ html,body{margin:0;background:#141516;color-scheme:dark;font:14px "Segoe UI",san
 #ritm27 .rt-tabbar{flex-wrap:wrap}
 @container(max-width:980px){#ritm27 .rt-tabbar{order:3;flex:1 0 100%;justify-content:space-between}}
 @container(max-width:620px){#ritm27 .months{grid-template-columns:repeat(6,minmax(0,1fr))}#ritm27 .months button{grid-template-rows:70px auto}#ritm27 .metrics{grid-template-columns:1fr;gap:10px}#ritm27 .metric+.metric{border:0;padding:0}}
+#ritm27 .loans-wrap{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,305px),1fr));gap:15px;align-items:start}
+#ritm27 .loan{display:grid;gap:14px;min-width:0;overflow-wrap:anywhere}
+#ritm27 .loan .rt-detail{margin:0}
+#ritm27 .loan .rt-flex{flex-wrap:wrap;font-size:13px}
+#ritm27 .loan .rt-group{flex-wrap:wrap;gap:6px}
+#ritm27 .loan .track{height:8px;margin-top:8px}
+#ritm27 .loan .rt-notice{margin:0}
+#ritm27 .loan .rt-sm{line-height:1.55}
+#ritm27 .loan .rt-link{padding:0}
+#ritm27 .loan .loan-entry{width:100%;display:flex;justify-content:space-between;font-size:13px;padding:5px 0}
+#ritm27 .loan summary{cursor:pointer;color:var(--fade);font-size:13px}
+#ritm27 .loan .rt-head h2{max-width:100%}
+#ritm27 .loan-head .metrics{margin:8px 0}
+#ritm27 .loan-info{display:grid;gap:4px}
+#ritm27 .loan-info small{color:var(--fade);font-size:12px}
+#ritm27 .loan-head{padding-block:15px}
+#ritm27 .loan-title{margin:0}
+#ritm27 .loan-actions{border-top:1px solid var(--line);padding-top:12px;justify-content:space-between}
+#ritm27 .loan .rt-action{padding:8px 12px;font-size:13px}
+#editor [data-details]{display:grid;gap:12px}
+#editor .loan-meta{line-height:1.55}
+@container(min-width:981px) and (max-width:1080px){#ritm27 .rt-tabbar button{padding-inline:9px}}
 </style>
 <header class="rt-top">
  <div class="rt-name"><svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="10" fill="currentColor"/><path d="M5 18h5l4-9 4.5 14 3.5-9h5" stroke="#1a1b1c" stroke-width="2.7" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>Ритм</div>
@@ -216,12 +238,13 @@ html,body{margin:0;background:#141516;color-scheme:dark;font:14px "Segoe UI",san
  <button class="cursor-interaction" data-go="home" aria-pressed="true">Обзор</button><button data-go="journal">Операции</button>
  <button class="cursor-interaction" data-go="budget" aria-pressed="false">Бюджет</button>
  <button class="cursor-interaction" data-go="payments" aria-pressed="false">Платежи</button>
+ <button data-go="loans" aria-pressed="false">Кредиты</button>
  <button data-go="analytics" aria-pressed="false">Аналитика</button>
  <button class="cursor-interaction" data-go="goal" aria-pressed="false">Цель</button>
  </nav>
  <div class="rt-date rt-group"><button data-shift="-1" aria-label="Предыдущий месяц">‹</button><span id="month"></span><button data-shift="1" aria-label="Следующий месяц">›</button></div>
 </header>
-<div class="rt-page" id="rt-content"></div><footer><span>Ритм 0.0.2 · Тестовая сборка</span><span id="saveStatus">Журнал в папке data</span></footer><dialog id="editor"></dialog>
+<div class="rt-page" id="rt-content"></div><footer><span>Ритм 0.0.3 · Тестовая сборка</span><span id="saveStatus">Журнал в папке data</span></footer><dialog id="editor"></dialog>
 </div>
 <script>
 (()=>{try{
@@ -309,6 +332,14 @@ html,body{margin:0;background:#141516;color-scheme:dark;font:14px "Segoe UI",san
  // Ключ события не зависит от названия, суммы и даты внутри месяца.
  const linked=(p,m)=>data.entries.find(t=>t.slot===slot(p,m))
  const outstanding=t=>t?.automatic&&!t.verified
+ function installment(p,m){
+    const key=slot(p,m)
+    const rows=data.entries.filter(t=>t.slot===key)
+    const pending=rows.find(outstanding)
+    const paid=rows.reduce((n,t)=>outstanding(t)?n:n-t.amount,0)
+    const required=p.amount*100
+    return {key,rows,pending,paid,required,left:Math.max(0,required-paid)}
+ }
  const dueAt=(p,m)=>dueDate(p,m)+'T'+(p.time||'09:00')
  const localDay=d=>Date.parse(d.slice(0,10)+'T00:00:00Z')/86400000
  const prettyDate=d=>d.slice(8,10)+'.'+d.slice(5,7)+'.'+d.slice(0,4)
@@ -329,15 +360,17 @@ html,body{margin:0;background:#141516;color-scheme:dark;font:14px "Segoe UI",san
        for(const p of plan.payments){
           if(!p.day||!p.amount||!categoryOf(p)||!(p.auto||p.notice))continue
           const key=slot(p,m),date=dueAt(p,m),delta=localDay(date)-localDay(now)
-          if(data.skipped[key]||linked(p,m))continue
-          const candidates=data.entries.filter(t=>!t.slot&&t.category===categoryOf(p)&&t.amount===-p.amount*100&&t.date.startsWith(m))
+          const part=installment(p,m)
+          if(data.skipped[key]||part.pending||!part.left||(p.kind!=='bank'&&part.paid))continue
+          const candidates=data.entries.filter(t=>!t.slot&&t.category===categoryOf(p)&&t.amount===-part.left&&t.date.startsWith(m))
           const possible=candidates.some(t=>t.note===p.name||!t.note||t.date.slice(0,10)===date.slice(0,10))
-          if(p.auto&&date<=now&&!possible){
-             data.entries.push({id:rid(),slot:key,amount:-p.amount*100,date,category:categoryOf(p),note:p.name,automatic:true,verified:false})
+          const alreadyRecorded=part.rows.some(t=>t.automatic||t.reconciled)
+          if(p.auto&&date<=now&&!possible&&!alreadyRecorded){
+             data.entries.push({id:rid(),slot:key,amount:-part.left,date,category:categoryOf(p),note:p.name,automatic:true,verified:false})
              dirty=true
-          }else if((p.notice&&delta<=p.lead)||(p.auto&&date<=now&&possible)){
+          }else if((p.notice&&delta<=p.lead)||(p.auto&&date<=now&&(possible||alreadyRecorded))){
              const label=possible&&date<=now?'Сверить с журналом':delta<0?'Срок прошёл':delta===0?'Сегодня':delta===1?'Завтра':prettyDate(date)
-             list.push({m,p,text:label+' · '+p.name+' · '+cash(p.amount),date})
+             list.push({m,p,text:label+' · '+p.name+' · осталось '+cash(part.left/100),date})
           }
           if(p.notice&&delta<=p.lead){
              const flag=date+(delta>0?'/soon':date>now?'/today':'/due')
@@ -373,9 +406,111 @@ html,body{margin:0;background:#141516;color-scheme:dark;font:14px "Segoe UI",san
  }
  function scheduleRow(p,i){
     if(p.kind==='estimate')return '<div class="schedule">Только для расчёта бюджета. Добавляйте сервисы отдельно.</div>'
+    if(p.kind==='bank'){
+       const part=installment(p,month)
+       const label=part.pending?'Сверить':part.paid&&part.left?'Доплатить':part.paid?'Взносы':'Оплатил'
+       return `<div class="schedule"><span data-state="${i}">${loanStatus(p,part)}</span><button data-loan="${i}">Долг</button><button data-config="${i}">Расписание</button><button data-pay="${i}">${label}</button></div>`
+    }
     const t=linked(p,month)
     const state=t?(outstanding(t)?'Проверить оплату':'Оплачено · '+cash(-t.amount/100)):data.skipped[slot(p,month)]?'Пропущено':p.auto?'Автозапись · '+(p.time||'09:00'):'Вручную'
     return `<div class="schedule"><span>${state}${p.notice?' · напоминание за '+p.lead+' дн.':''}</span><button data-config="${i}">Расписание</button><button data-pay="${i}">${t?(outstanding(t)?'Сверить':'Операция'):'Оплатил'}</button></div>`
+ }
+ function loanStatus(p,part){
+    const labels=[]
+    if(part.pending)labels.push('Проверить оплату')
+    else if(part.paid)labels.push(part.left?'Частично · осталось '+cash(part.left/100):'Оплачено · '+cash(part.paid/100))
+    else if(!part.required)labels.push('Укажите платёж')
+    else if(p.day&&dueDate(p,month)<localNow().slice(0,10)&&!data.skipped[part.key])labels.push('Срок прошёл')
+    if(data.skipped[part.key])labels.push('Автозапись пропущена')
+    else if(p.auto)labels.push('Автозапись · '+(p.time||'09:00'))
+    if(p.notice)labels.push('Напоминание за '+p.lead+' дн.')
+    return labels.join(' · ')||'Вручную'
+ }
+ function loanRecord(p){
+    const loan=data.loans?.[p.uid]
+    const now=localNow()
+    const history=data.entries.filter(t=>t.slot?.slice(8)===p.uid).sort((a,b)=>b.date.localeCompare(a.date)||b.id-a.id)
+    if(!loan)return {history}
+    const applied=history.filter(t=>!outstanding(t)&&t.date<=now&&t.date.slice(0,10)>=loan.start)
+    const reduction=applied.reduce((n,t)=>n+(t.principal??0),0)
+    const unknown=applied.filter(t=>t.principal==null).length
+    const debt=Math.max(0,loan.balance-reduction)
+    const progress=loan.initial?Math.max(0,Math.min(100,(loan.initial-debt)/loan.initial*100)):null
+    let forecast=''
+    if(loan.monthly&&debt&&reduction<=loan.balance&&!unknown){
+       const count=Math.ceil(debt/loan.monthly)
+       const date=new Date(+now.slice(0,4),+now.slice(5,7)-1+count,1)
+       if(count<=1200)forecast=date.toLocaleDateString('ru-RU',{year:'numeric',month:'long'})
+    }
+    return {loan,history,progress,debt,unknown,forecast,excess:reduction>loan.balance}
+ }
+ function loanEditor(i){
+    const p=s.payments[i],initial=data.loans?.[p.uid]||{}
+    const val=k=>initial[k]==null?'':pricetext(initial[k])
+    const today=localNow().slice(0,10)
+    dlg.innerHTML=`<form><div class="rt-head"><h2>${safe(p.name)}</h2><button type="button" data-close>✕</button></div>
+    ${field('bank','Банк',initial.bank||'','text','maxlength="60"')}
+    ${field('initial','Первоначальная сумма кредита, ₽',val('initial'),'text','inputmode="decimal" placeholder="Для расчёта прогресса"')}
+    ${field('balance','Остаток основного долга по банку, ₽',val('balance'),'text','inputmode="decimal" required')}
+    ${field('start','На начало дня',initial.start||today,'date','required min="1900-01-01" max="'+today+'"')}
+    <div class="rt-sm loan-meta">Из этого остатка вычитается только основной долг из подтверждённых взносов начиная с указанного дня. Сам остаток не меняет баланс денег.</div>
+    ${field('end','Дата закрытия по графику банка',initial.end||'','date','min="1900-01-01" max="2199-12-31"')}
+    ${field('monthly','Сценарий · в основной долг в месяц, ₽',val('monthly'),'text','inputmode="decimal" placeholder="Необязательно"')}
+    <div class="rt-sm">Для оценки срока берём указанную сумму без процентов каждый месяц, начиная со следующего.</div>
+    <div role="alert" class="rt-warn"></div>
+    <div class="rt-flex"><button type="button" data-close>Отмена</button><button type="submit" class="rt-action">Сохранить</button></div></form>`
+    dlg.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>dlg.close())
+    dlg.querySelector('form').onsubmit=e=>{
+       e.preventDefault()
+       const f=Object.fromEntries(new FormData(e.target))
+       const balance=cents(f.balance),initial=f.initial.trim()?cents(f.initial):null,monthly=f.monthly.trim()?cents(f.monthly):null
+       const fail=text=>{dlg.querySelector('[role=alert]').textContent=text}
+       if(!(balance>=0)||initial!==null&&!(initial>0)||monthly!==null&&!(monthly>0))return fail('Проверьте суммы в рублях и копейках.')
+       if(initial!==null&&balance>initial)return fail('Остаток превышает первоначальную сумму. Проверьте данные или оставьте первоначальную сумму пустой.')
+       data.loans??={}
+       data.loans[p.uid]={bank:f.bank.trim(),balance,initial,monthly,start:f.start,end:f.end}
+       if(persist()){dlg.close();render()}
+    }
+    dlg.showModal()
+ }
+ function loanCard(p,i,part,record){
+    const {loan,debt,progress,unknown,forecast,history,excess}=record
+    const line=(label,value)=>`<div class="rt-flex"><span class="rt-sub">${label}</span><strong>${value}</strong></div>`
+    const status=loanStatus(p,part).replace(/^Срок прошёл( · )?/,'').replace(/^Частично · осталось [^₽]*₽/,'Частичная оплата')
+    const track=(pct,color)=>`<span class="track"><i style="width:${Math.min(100,pct)}%;--tone:${color}"></i></span>`
+    const late=part.left&&!part.pending&&p.day&&dueDate(p,month)<localNow().slice(0,10)&&!data.skipped[part.key]
+    return `<article class="rt-box loan" data-card="${i}">
+      <div class="rt-head"><h2>${safe(p.name)}</h2><button class="rt-link" data-loan="${i}">${icon('pen',14)} ${loan?'Изменить':'Указать долг'}</button></div>
+      <div class="loan-info"><small>${safe(loan?.bank||'Банк не указан')} · основной долг на сегодня</small>
+      <strong class="rt-num" data-debt>${loan&&!excess?cash(debt/100):'—'}</strong></div>
+      ${loan?`<div>${progress!=null&&!excess?line('Погашено',fmt.format(progress)+'%')+track(progress,'#91c7b1'):''}
+      ${excess?'<div class="rt-warn">Взносы превышают исходный остаток. Сверьте данные с банком.</div>':''}
+      ${unknown?`<div class="rt-notice">Уточните основной долг в платежах · ${unknown}. Они пока не уменьшают остаток.</div>`:''}</div>
+      ${loan.end?line('По графику банка',prettyDate(loan.end)):''}
+      ${forecast?`<div class="loan-info">${line('Оценка закрытия',forecast)}<small>По ${cash(loan.monthly/100)} основного долга со следующего месяца</small></div>`:''}
+      ${debt===0&&!excess?'<div class="rt-sm">Сверьте закрытие с банком и отключите будущую автозапись в расписании.</div>':''}`:'<div class="rt-sm">Чтобы увидеть прогресс, укажите сумму кредита и остаток из банковской выписки.</div>'}
+      <div class="rt-detail"><strong>Платёж за ${monthText()}</strong><span class="rt-sm">${p.day?'до '+prettyDate(dueDate(p,month)):'Дата не задана'}</span></div>
+      <div>${line('Внесено',cash(part.paid/100)+' из '+cash(part.required/100))}${part.required?track(part.paid/part.required*100,'#a2acea'):''}</div>
+      <div class="rt-flex"><span class="${late?'rt-warn':'rt-sub'}">${late?'Срок прошёл · осталось':'Осталось внести'}</span><strong data-left>${cash(part.left/100)}</strong></div>
+      ${status?`<div class="rt-sm">${safe(status)}</div>`:''}
+      <div class="rt-group loan-actions"><button class="rt-link" data-go="payments" data-edit="${i}">Настройки</button><button class="rt-action" data-pay="${i}">${part.pending?'Сверить':part.paid&&!part.left?'Доп. взнос':part.paid?'Доплатить':'Внести платёж'}</button></div>
+      ${history.length?`<details><summary>История взносов · ${history.length}</summary>${history.map(t=>`<button class="loan-entry" data-id="${t.id}"><span class="loan-info">${prettyDate(t.date)}<small>${outstanding(t)?'Ожидает сверки':t.principal==null?'Основной долг не указан':'В долг · '+cash(t.principal/100)}</small></span><strong>${cash(-t.amount/100)}</strong>${icon('pen',13)}</button>`).join('')}</details>`:''}
+    </article>`
+ }
+ function loans(){
+    const bank=s.payments.map((p,i)=>({p,i})).filter(x=>x.p.kind==='bank')
+    const records=bank.map(({p,i})=>({p,i,part:installment(p,month),info:loanRecord(p)}))
+    const metric=(label,amount)=>`<div class="metric"><span class="rt-sub">${label}</span><strong class="rt-num">${cash(amount/100)}</strong></div>`
+    const left=sum(records.map(r=>r.part.left))
+    const known=records.filter(r=>r.info.loan&&!r.info.excess)
+    const totals=`<div class="rt-box rt-wide loan-head"><div class="metrics">
+      ${metric('План на месяц',sum(records.map(r=>r.part.required)))}
+      ${metric('Подтверждено',sum(records.map(r=>r.part.paid)))}
+      ${metric('Осталось внести',left)}</div></div>`
+    return `${title('Кредиты',`<button class="secondary" data-loanadd>${icon('plus')} Кредит</button>`)}
+    ${bank.length?totals:'<div class="rt-box rt-wide">Добавьте кредит и укажите сумму ежемесячного платежа.</div>'}
+    <section class="rt-wide loans-wrap">${records.map(r=>loanCard(r.p,r.i,r.part,r.info)).join('')}</section>
+    ${known.length?`<div class="rt-wide rt-sub">Остаток по заполненным кредитам (${known.length} из ${bank.length}) · ${cash(sum(known.map(r=>r.info.debt))/100)}. Учтены только указанные части основного долга.</div>`:''}`
  }
  function configure(i){
     const p=s.payments[i]
@@ -410,16 +545,19 @@ html,body{margin:0;background:#141516;color-scheme:dark;font:14px "Segoe UI",san
     dlg.showModal()
  }
  function paymentDialog(i){
-    const p=s.payments[i],key=slot(p,month),t=linked(p,month)
+    const p=s.payments[i],key=slot(p,month),bank=p.kind==='bank',part=installment(p,month)
+    const t=bank?part.pending:linked(p,month)
     if(t&&!outstanding(t)){edit('expense',t);return}
     const existing=forMonth().filter(x=>x.amount<0&&!x.slot)
-    const possible=existing.find(x=>x.amount===-p.amount*100&&x.category===categoryOf(p)&&x.note===p.name)
+    const possible=existing.find(x=>x.amount===-part.left&&x.category===categoryOf(p)&&x.note===p.name)
     dlg.innerHTML=`<form><h2>${safe(p.name)}</h2><div class="rt-sm">${t?'Расход уже учтён. Сверьте его с банком.':'Отметка об оплате записывает расход в журнал.'}</div>
     <label>Запись в журнале<select name="source"><option value="">${t?'Подтвердить автозапись':'Добавить расход'}</option>${existing.map(x=>`<option value="${x.id}" ${x===possible?'selected':''}>${prettyDate(x.date)} · ${cash(-x.amount/100)} · ${safe(x.note||x.category)}</option>`).join('')}</select></label>
-    <div data-details>${field('amount','Оплачено, ₽',pricetext(t?-t.amount:p.amount*100))}${field('date','Дата и время оплаты',t?.date||localNow(),'datetime-local','required')}</div>
+    ${bank?`<div class="rt-sm">За ${monthText()} внесено ${cash(part.paid/100)} · осталось ${cash(part.left/100)}</div>`:''}
+    <div data-details>${field('amount','Оплачено, ₽',pricetext(t?-t.amount:part.left))}${field('date','Дата и время оплаты',t?.date||localNow(),'datetime-local','required')}</div>
+    ${bank?principalField(t):''}
     <span role="alert" class="rt-warn"></span>
     <div class="rt-flex"><button type="button" data-close>Отмена</button><button class="rt-action" type="submit">Подтвердить</button></div>
-    ${!data.skipped[key]?'<button type="button" data-skip>Пропустить за этот месяц</button>':''}</form>`
+    ${!data.skipped[key]&&(!bank||part.left)?'<button type="button" data-skip>Пропустить за этот месяц</button>':''}</form>`
     const sel=dlg.querySelector('select')
     sel.onchange=()=>{dlg.querySelector('[data-details]').hidden=!!sel.value}
     sel.onchange()
@@ -434,13 +572,17 @@ html,body{margin:0;background:#141516;color-scheme:dark;font:14px "Segoe UI",san
        e.preventDefault()
        const f=Object.fromEntries(new FormData(e.target)),n=cents(f.amount)
        const match=existing.find(x=>x.id===Number(f.source))
+       const amount=match?-match.amount:n
+       if(!(amount>0)){dlg.querySelector('[role=alert]').textContent='Укажите сумму оплаты.';return}
+       if((match?.date||f.date)>localNow()){dlg.querySelector('[role=alert]').textContent='Дата подтверждения не может быть в будущем.';return}
+       const principal=readPrincipal(f,amount)
+       if(principal===false)return
        if(match){
           if(t)data.entries=data.entries.filter(x=>x!==t)
-          Object.assign(match,{slot:key,verified:true})
+          Object.assign(match,{slot:key,verified:true,reconciled:!!t,principal})
        }else{
-          if(!(n>0)){dlg.querySelector('[role=alert]').textContent='Укажите сумму оплаты.';return}
           const record=t||{id:rid(),category:categoryOf(p),note:p.name,slot:key}
-          Object.assign(record,{amount:-n,date:f.date,verified:true})
+          Object.assign(record,{amount:-n,date:f.date,verified:true,principal})
           if(!t)data.entries.push(record)
        }
        if(data.removed?.slot===key)data.removed=null
@@ -448,8 +590,19 @@ html,body{margin:0;background:#141516;color-scheme:dark;font:14px "Segoe UI",san
     }
     dlg.showModal()
  }
+ function principalField(t){
+    return field('principal','Из платежа в основной долг, ₽',t?.principal==null?'':pricetext(t.principal),'text','inputmode="decimal" placeholder="По выписке банка"')+
+       '<span class="rt-sm">Оставьте пустым, если разбивка неизвестна. В расходах учитывается весь платёж.</span>'
+ }
+ function readPrincipal(f,amount){
+    if(!f.principal?.trim())return null
+    const n=cents(f.principal)
+    if(!(n>=0&&n<=amount)){dlg.querySelector('[role=alert]').textContent='Часть основного долга должна быть от нуля до суммы платежа.';return false}
+    return n
+ }
  function edit(mode,old=null){
     const opening=mode==='opening',income=mode==='income'
+    const loan=old?.slot&&data.plans[old.slot.slice(0,7)]?.payments.some(p=>p.kind==='bank'&&slot(p,old.slot.slice(0,7))===old.slot)
     const options=income?incomeCats:expenseCats
     const dt=month===localNow().slice(0,7)?localNow():month+'-01T12:00'
     const amt=opening?pricetext(data.opening):old?pricetext(Math.abs(old.amount)):''
@@ -458,6 +611,7 @@ html,body{margin:0;background:#141516;color-scheme:dark;font:14px "Segoe UI",san
     ${opening?'':`<label>${income?'Источник':'Категория'}<select name="category">${options.map(c=>`<option ${c===old?.category?'selected':''}>${c}</option>`).join('')}</select></label>
     ${field('date','Дата и время',old?.id?old.date:dt,'datetime-local','required min="1900-01-01T00:00" max="2099-12-31T23:59"')}
     ${field('note','Комментарий',old?.note||'','text','maxlength="140" placeholder="Необязательно"')}
+    ${loan?principalField(old):''}
     <label class="inline"><input name="template" type="checkbox">Сохранить как шаблон</label>`}
     <span role="alert" class="rt-warn"></span>
     <div class="rt-flex">${old?.id?'<button type="button" data-erase>Удалить</button>':'<button type="button" data-close>Отмена</button>'}<button class="rt-action" type="submit">Сохранить</button></div></form>`
@@ -472,7 +626,12 @@ html,body{margin:0;background:#141516;color-scheme:dark;font:14px "Segoe UI",san
        if(!Number.isSafeInteger(n)||(!opening&&n<=0)){dlg.querySelector('[role=alert]').textContent='Укажите сумму в рублях и копейках.';return}
        if(opening)data.opening=n
        else{
+          if(loan&&f.date>localNow()){dlg.querySelector('[role=alert]').textContent='Укажите дату уже совершённой оплаты.';return}
           const entry={...old,id:old?.id||rid(),amount:income?n:-n,date:f.date,category:f.category,note:f.note.trim()}
+          if(loan){
+             entry.principal=readPrincipal(f,n)
+             if(entry.principal===false)return
+          }
           if(old?.id)data.entries[data.entries.findIndex(x=>x.id===old.id)]=entry
           else data.entries.push(entry)
           if(f.template)data.templates.push({category:entry.category,amount:entry.amount,note:entry.note})
@@ -644,7 +803,12 @@ html,body{margin:0;background:#141516;color-scheme:dark;font:14px "Segoe UI",san
  }
  function action(b){
     const d=b.dataset
-    if(d.period){chooseMonth(d.period);reportCategory='';render();page.querySelector('[aria-pressed=true][data-period]')?.focus({preventScroll:true})}
+    if(d.loan!==undefined)loanEditor(+d.loan)
+    else if(d.loanadd!==undefined){
+       if(s.payments.length>=40){window.alert('Достигнут лимит в 40 регулярных платежей.');return true}
+       view='payments';render();page.querySelector('[data-add=bank]').click()
+    }
+    else if(d.period){chooseMonth(d.period);reportCategory='';render();page.querySelector('[aria-pressed=true][data-period]')?.focus({preventScroll:true})}
     else if(d.report){reportMode=d.report;render()}
     else if(d.flow){reportFlow=d.flow;reportCategory='';render()}
     else if(d.category){reportCategory=d.category;render();page.querySelector('#journal')?.scrollIntoView({block:'nearest'})}
@@ -660,7 +824,7 @@ html,body{margin:0;background:#141516;color-scheme:dark;font:14px "Segoe UI",san
     else if(d.restore!==undefined||d.dismiss!==undefined){
        if(d.restore!==undefined){
           if(data.removed.slot){
-             if(data.entries.some(t=>t.slot===data.removed.slot))return
+             if(data.entries.some(t=>t.id===data.removed.id))return
              delete data.skipped[data.removed.slot]
           }
           data.entries.push(data.removed);chooseMonth(data.removed.date.slice(0,7))
@@ -795,6 +959,12 @@ html,body{margin:0;background:#141516;color-scheme:dark;font:14px "Segoe UI",san
    <div class="rt-wide rt-sm">Только дополнительные заказы на основной работе и оплачиваемые занятия сверх базовой суммы. Премии и сторонние подработки исключены.</div>${returnHome()}`
  }
  function update(){
+    if(view==='payments'){
+       for(const el of page.querySelectorAll('[data-state]')){
+          const p=s.payments[+el.dataset.state]
+          el.textContent=loanStatus(p,installment(p,month))
+       }
+    }
     if(view==='budget'){
        const spent=Array(cats.length).fill(0)
        for(const entry of forMonth()){
@@ -823,12 +993,12 @@ html,body{margin:0;background:#141516;color-scheme:dark;font:14px "Segoe UI",san
     scheduleTick(true)
     root.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.go===view)))
     document.getElementById('month').textContent=monthText()
-    page.innerHTML=bar()+alertBox()+({home,budget,payments,goal,analytics,journal:()=>journal()})[view](totals())+(view==='home'?journal(true):'')
+    page.innerHTML=bar()+alertBox()+({home,budget,payments,loans,goal,analytics,journal:()=>journal()})[view](totals())+(view==='home'?journal(true):'')
     update()
  }
  const focusInput=key=>{
    const el=page.querySelector(`[data-key="${key}"]`)
-   if(el){el.focus({preventScroll:true});if(el.type==='text')el.select()}
+   if(el){el.focus();el.scrollIntoView({block:'nearest'});if(el.type==='text')el.select()}
  }
  root.addEventListener('click',ev=>{
    const b=ev.target.closest('button')
