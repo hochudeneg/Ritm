@@ -231,11 +231,62 @@ html,body{margin:0;background:#141516;color-scheme:dark;font:14px "Segoe UI",san
 #editor [data-details]{display:grid;gap:12px}
 #editor .loan-meta{line-height:1.55}
 @container(min-width:981px) and (max-width:1080px){#ritm27 .rt-tabbar button{padding-inline:9px}}
+#ritm27 .cal-layout{display:grid;grid-template-columns:minmax(0,1.94fr) minmax(295px,1fr);gap:15px;align-items:start}
+#ritm27 .cal-card{padding:18px}
+#ritm27 .cal-head h2:first-letter{text-transform:uppercase}
+#ritm27 .cal-head .secondary{font-size:13px;padding:4px 13px}
+#ritm27 .cal-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;margin:17px 0 15px}
+#ritm27 .cal-weekday{color:#b9bbc1;font-size:12px;padding:0 6px 6px;text-align:right}
+#ritm27 .cal-day{flex-direction:column;justify-content:flex-start;align-items:stretch;min-height:77px;gap:3px;padding:7px;background:#252629;font-size:12px;font-weight:400;text-align:right}
+#ritm27 .cal-day.weekend{background:#222326}
+#ritm27 .cal-day:hover{background:#323438}
+#ritm27 .cal-day[aria-pressed=true]{background:#35383d;box-shadow:inset 0 0 0 1px #a8adb6}
+#ritm27 .cal-day .day-no{display:flex;align-items:center;justify-content:space-between;margin-bottom:auto;color:#d4d5d9}
+#ritm27 .cal-day .day-no b{font-size:13px;font-weight:500;min-width:21px;line-height:21px;text-align:center;border-radius:50%}
+#ritm27 .cal-day[aria-current=date] b{color:#171a18;background:#a2d4be}
+#ritm27 .cal-mark{display:flex;gap:3px;align-items:center}
+#ritm27 .cal-mark i,#ritm27 .cal-dots i{width:7px;height:7px;border-radius:50%;display:inline-block;background:var(--tone)}
+#ritm27 .cal-mark .planned,#ritm27 .cal-dots .planned{box-shadow:inset 0 0 0 1.5px #c8c9cd;background:transparent}
+#ritm27 .cal-in{color:#a2d4be}
+#ritm27 .cal-out{color:#b4bff2}
+#ritm27 .cal-flow{font-weight:500;font-size:clamp(11px,1.12cqw,13px);line-height:1.28;white-space:nowrap;letter-spacing:-.25px}
+#ritm27 .cal-dots{display:flex;flex-wrap:wrap;gap:6px 15px;color:var(--fade);font-size:12px}
+#ritm27 .cal-dots i{margin-right:5px}
+#ritm27 .cal-summary{display:flex;flex-wrap:wrap;gap:10px 24px;margin-top:14px}
+#ritm27 .cal-summary span{display:grid;font-size:12px;color:var(--fade);gap:3px}
+#ritm27 .cal-summary strong{font-size:16px;color:var(--ink);font-weight:500}
+#ritm27 .cal-panel{display:grid;gap:13px;align-content:start}
+#ritm27 .cal-panel .rt-detail{margin:0}
+#ritm27 .cal-agenda{display:grid;gap:12px;min-width:0}
+#ritm27 .cal-agenda .cal-panel{min-width:0}
+#ritm27 .cal-agenda .cal-event:last-child{border-bottom:none;padding-bottom:5px}
+#ritm27 .cal-agenda h3{font-size:15px;font-weight:600}
+#ritm27 .cal-agenda .cal-event:hover{background:#ffffff07}
+#ritm27 .cal-agenda .cal-event:focus-visible{outline:2px solid #a2d4be}
+#ritm27 .cal-btns{display:flex;gap:8px;flex-wrap:wrap}
+#ritm27 .cal-btns button{flex:1;font-size:13px;padding:7px;white-space:nowrap}
+#ritm27 .cal-event{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 8px;align-items:center;justify-content:stretch;font-size:13px;text-align:left;width:100%;padding:11px 0;border-radius:0;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
+#ritm27 .cal-event strong{font-weight:500;text-align:right}
+#ritm27 .cal-event small{grid-column:1/-1;font-size:12px;font-weight:400;color:var(--fade)}
+#ritm27 .cal-event:hover{background:#ffffff07}
+#ritm27 .cal-caption{font-size:12px;color:var(--fade);margin-top:5px}
+#ritm27 .cal-panel .rt-notice{margin:0;line-height:1.5}
+#ritm27 .cal-panel .rt-flex{flex-wrap:wrap}
+#ritm27 .cal-note{line-height:1.5;color:var(--fade);font-size:12px}
+#ritm27 .cal-group{display:grid;grid-template-columns:minmax(0,1fr);gap:0}
+#ritm27 .cal-long{font-weight:400}
+#ritm27 .cal-terse{display:none}
+@container(min-width:981px){#ritm27 .rt-tabbar button{padding-inline:10px}}
+@container(max-width:1050px){#ritm27 .rt-tabbar{order:3;flex:1 0 100%;justify-content:space-between}#ritm27 .cal-layout{grid-template-columns:minmax(0,1.85fr) minmax(265px,1fr);gap:10px}#ritm27 .cal-day{padding:5px}#ritm27 .cal-card{padding:13px}}
+@container(max-width:900px){#ritm27 .cal-layout{grid-template-columns:minmax(0,1fr)}#ritm27 .cal-day{min-height:66px}#ritm27 .cal-panel{gap:10px}#ritm27 .cal-panel .cal-btns button{flex:0 0 auto;padding-inline:14px}}
+@container(max-width:695px){#ritm27 .rt-tabbar{display:grid;grid-template-columns:repeat(4,1fr)}#ritm27 .cal-day{min-height:60px}#ritm27 .cal-grid{gap:3px}}
+@container(max-width:560px){#ritm27 .cal-terse{display:inline}#ritm27 .cal-long{display:none}#ritm27 .cal-day{min-height:50px;padding:3px}#ritm27 .cal-card{padding:9px}#ritm27 .cal-flow{font-size:10px}#ritm27 .cal-mark{gap:1px}}
 </style>
 <header class="rt-top">
  <div class="rt-name"><svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="10" fill="currentColor"/><path d="M5 18h5l4-9 4.5 14 3.5-9h5" stroke="#1a1b1c" stroke-width="2.7" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>Ритм</div>
  <nav class="rt-tabbar" aria-label="Разделы плана">
  <button class="cursor-interaction" data-go="home" aria-pressed="true">Обзор</button><button data-go="journal">Операции</button>
+ <button data-go="calendar" aria-pressed="false">Календарь</button>
  <button class="cursor-interaction" data-go="budget" aria-pressed="false">Бюджет</button>
  <button class="cursor-interaction" data-go="payments" aria-pressed="false">Платежи</button>
  <button data-go="loans" aria-pressed="false">Кредиты</button>
@@ -244,7 +295,7 @@ html,body{margin:0;background:#141516;color-scheme:dark;font:14px "Segoe UI",san
  </nav>
  <div class="rt-date rt-group"><button data-shift="-1" aria-label="Предыдущий месяц">‹</button><span id="month"></span><button data-shift="1" aria-label="Следующий месяц">›</button></div>
 </header>
-<div class="rt-page" id="rt-content"></div><footer><span>Ритм 0.0.3 · Тестовая сборка</span><span id="saveStatus">Журнал в папке data</span></footer><dialog id="editor"></dialog>
+<div class="rt-page" id="rt-content"></div><footer><span>Ритм 0.0.4 · Тестовая сборка</span><span id="saveStatus">Журнал в папке data</span></footer><dialog id="editor"></dialog>
 </div>
 <script>
 (()=>{try{
@@ -600,22 +651,31 @@ html,body{margin:0;background:#141516;color-scheme:dark;font:14px "Segoe UI",san
     if(!(n>=0&&n<=amount)){dlg.querySelector('[role=alert]').textContent='Часть основного долга должна быть от нуля до суммы платежа.';return false}
     return n
  }
- function edit(mode,old=null){
+ let selectedDate=localNow().slice(0,10)
+ function edit(mode,old=null,calendarDate='',planning=false){
     const opening=mode==='opening',income=mode==='income'
+    const planned=!!old?.planId
+    const editing=!!old?.id||planned
     const loan=old?.slot&&data.plans[old.slot.slice(0,7)]?.payments.some(p=>p.kind==='bank'&&slot(p,old.slot.slice(0,7))===old.slot)
     const options=income?incomeCats:expenseCats
-    const dt=month===localNow().slice(0,7)?localNow():month+'-01T12:00'
+    const now=localNow()
+    const dt=calendarDate?calendarDate+(calendarDate===now.slice(0,10)?now.slice(10):'T12:00'):month===now.slice(0,7)?now:month+'-01T12:00'
     const amt=opening?pricetext(data.opening):old?pricetext(Math.abs(old.amount)):''
-    dlg.innerHTML=`<form><div class="rt-head"><h2>${opening?'Начальный остаток':(old?.id?'Изменить ':'Добавить ')+(income?'доход':'расход')}</h2><button type="button" aria-label="Закрыть" data-close>✕</button></div>
+    dlg.innerHTML=`<form><div class="rt-head"><h2>${opening?'Начальный остаток':(planning?'Запланировать ':editing?'Изменить ':'Добавить ')+(income?'доход':'расход')}</h2><button type="button" aria-label="Закрыть" data-close>✕</button></div>
+    ${planning||planned?'<div class="rt-sm loan-meta">Разовый план. Деньги попадут в журнал только после подтверждения. Для регулярной зарплаты измените дату и сумму в бюджете.</div>':''}
     ${field('amount',opening?'Остаток до первой операции, ₽':'Сумма, ₽',amt,'text','required inputmode="decimal" autofocus')}
     ${opening?'':`<label>${income?'Источник':'Категория'}<select name="category">${options.map(c=>`<option ${c===old?.category?'selected':''}>${c}</option>`).join('')}</select></label>
-    ${field('date','Дата и время',old?.id?old.date:dt,'datetime-local','required min="1900-01-01T00:00" max="2099-12-31T23:59"')}
+    ${field('date','Дата и время',editing?old.date:dt,'datetime-local','required min="1900-01-01T00:00" max="2099-12-31T23:59"')}
     ${field('note','Комментарий',old?.note||'','text','maxlength="140" placeholder="Необязательно"')}
     ${loan?principalField(old):''}
-    <label class="inline"><input name="template" type="checkbox">Сохранить как шаблон</label>`}
+    ${planned||planning?'':'<label class="inline"><input name="template" type="checkbox">Сохранить как шаблон</label>'}`}
     <span role="alert" class="rt-warn"></span>
-    <div class="rt-flex">${old?.id?'<button type="button" data-erase>Удалить</button>':'<button type="button" data-close>Отмена</button>'}<button class="rt-action" type="submit">Сохранить</button></div></form>`
+    <div class="rt-flex">${editing?'<button type="button" data-erase>Удалить</button>':'<button type="button" data-close>Отмена</button>'}<button class="rt-action" type="submit">${planned||planning?'Сохранить план':'Сохранить'}</button></div>
+    ${planned?'<button type="submit" class="secondary" data-confirm-plan>Подтвердить и внести в журнал</button>':''}</form>`
     dlg.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>dlg.close())
+    if(planned)dlg.querySelector('[data-erase]').onclick=()=>{
+       data.removed=old;data.oneOff=data.oneOff.filter(x=>x.planId!==old.planId);dlg.close();persist();render()
+    }
     if(old?.id)dlg.querySelector('[data-erase]').onclick=()=>{
        if(old.slot)data.skipped[old.slot]=true
        data.removed=old;data.entries=data.entries.filter(x=>x.id!==old.id);dlg.close();persist();render()
@@ -626,15 +686,28 @@ html,body{margin:0;background:#141516;color-scheme:dark;font:14px "Segoe UI",san
        if(!Number.isSafeInteger(n)||(!opening&&n<=0)){dlg.querySelector('[role=alert]').textContent='Укажите сумму в рублях и копейках.';return}
        if(opening)data.opening=n
        else{
-          if(loan&&f.date>localNow()){dlg.querySelector('[role=alert]').textContent='Укажите дату уже совершённой оплаты.';return}
-          const entry={...old,id:old?.id||rid(),amount:income?n:-n,date:f.date,category:f.category,note:f.note.trim()}
+          if((loan||old?.id)&&f.date>localNow()&&f.date!==old?.date){dlg.querySelector('[role=alert]').textContent='Для будущей даты добавьте отдельный план в календаре.';return}
+          const entry={...old,amount:income?n:-n,date:f.date,category:f.category,note:f.note.trim()}
           if(loan){
              entry.principal=readPrincipal(f,n)
              if(entry.principal===false)return
           }
-          if(old?.id)data.entries[data.entries.findIndex(x=>x.id===old.id)]=entry
-          else data.entries.push(entry)
-          if(f.template)data.templates.push({category:entry.category,amount:entry.amount,note:entry.note})
+          const confirm=e.submitter?.hasAttribute('data-confirm-plan')
+          if(confirm&&f.date>localNow()){dlg.querySelector('[role=alert]').textContent='Укажите фактические дату и время. Будущую операцию можно сохранить в плане.';return}
+          if(planned)data.oneOff=data.oneOff.filter(x=>x.planId!==old.planId)
+          if(!confirm&&(planning||planned||(!old?.id&&entry.date>localNow()))){
+             entry.planId??=newUid()
+             data.oneOff??=[]
+             data.oneOff.push(entry)
+             view='calendar'
+          }else{
+             delete entry.planId
+             entry.id??=rid()
+             if(old?.id)data.entries[data.entries.findIndex(x=>x.id===old.id)]=entry
+             else data.entries.push(entry)
+             if(f.template)data.templates.push({category:entry.category,amount:entry.amount,note:entry.note})
+          }
+          if(view==='calendar')selectedDate=entry.date.slice(0,10)
           if(!entry.date.startsWith(month))chooseMonth(entry.date.slice(0,7))
        }
        dlg.close();persist();render()
@@ -786,6 +859,115 @@ html,body{margin:0;background:#141516;color-scheme:dark;font:14px "Segoe UI",san
        if(selected)page.querySelector('#inspect').textContent=selected.getAttribute('aria-label')
     }
  })
+ function calendarItems(a){
+    const now=localNow()
+    const rows=forMonth()
+    const events=[]
+    const add=(date,item)=>events.push({date,...item})
+    for(const t of rows){
+       const verify=outstanding(t),later=t.date>now
+       const pi=verify?s.payments.findIndex(p=>slot(p,month)===t.slot):-1
+       add(t.date.slice(0,10),{time:t.date.slice(11),kind:verify?'verify':later?'future':'fact',amount:t.amount,
+          label:t.note||t.category,detail:verify?'Сверить оплату':later?'Будущая запись журнала':t.category,
+          action:pi>=0?`data-pay="${pi}"`:`data-id="${t.id}"`})
+    }
+    const salaryParts=[...rows,...(data.oneOff||[]).filter(t=>t.date.startsWith(month))]
+    const received=sum(salaryParts.filter(t=>t.amount>0&&incomeCats.slice(0,2).includes(t.category)).map(t=>t.amount))
+    const salary=Math.max(0,s.income*100-received)
+    if(salary)add(month+'-'+pad(s.incomeDay),{kind:'salary',label:received?'Остаток зарплаты':'Зарплата',detail:month+'-'+pad(s.incomeDay)>now.slice(0,10)?'Ожидается · изменить в бюджете':'Ожидается · внести доход',amount:salary,action:`data-salary="${salary}"`})
+    const unlinked=sum(rows.filter(t=>t.category==='Подписки'&&!t.slot&&t.amount<0).map(t=>-t.amount))
+    for(const [i,p] of s.payments.entries()){
+       if(!p.day||!p.amount)continue
+       const part=installment(p,month)
+       if(part.pending||data.skipped[part.key]||p.kind!=='bank'&&part.paid)continue
+       const estimate=p.kind==='estimate'
+       const left=estimate?Math.max(0,Math.round(a.unlisted*100)-unlinked):part.left
+       if(!left)continue
+       add(dueDate(p,month),{time:p.time||'',amount:-left,label:p.name,kind:estimate?'estimate':'payment',
+          detail:estimate?'Резерв · уточнить сервисы':(part.paid?'Осталось внести':categoryOf(p))+(p.auto?' · автозапись':' · по плану'),
+          action:estimate?`data-go="payments" data-edit="${i}"`:`data-pay="${i}"`})
+    }
+    for(const t of data.oneOff||[]){
+       if(!t.date.startsWith(month))continue
+       add(t.date.slice(0,10),{time:t.date.slice(11),amount:t.amount,kind:'once',label:t.note||t.category,
+          detail:'Разовый план · '+t.category,action:`data-once="${safe(t.planId)}"`})
+    }
+    return events.sort((x,y)=>(x.date+(x.time||'')).localeCompare(y.date+(y.time||'')))
+ }
+ function calendar(a){
+    const today=localNow().slice(0,10)
+    if(!selectedDate.startsWith(month))selectedDate=today.startsWith(month)?today:month+'-01'
+    const day=Number(selectedDate.slice(-2))
+    const events=calendarItems(a)
+    const dayRows=events.filter(t=>t.date===selectedDate)
+    const days=['Пн','Вт','Ср','Чт','Пт','Сб','Вс']
+    const first=(new Date(month+'-01T12:00').getDay()+6)%7
+    const daysCount=daysIn(month)
+    const incoming=list=>sum(list.filter(t=>t.amount>0).map(t=>t.amount))
+    const outgoing=list=>sum(list.filter(t=>t.amount<0).map(t=>-t.amount))
+    const fact=events.filter(t=>t.kind==='fact')
+    const planned=events.filter(t=>t.kind!=='fact'&&t.kind!=='estimate')
+    const noDate=sum(s.payments.filter(p=>!p.day&&p.kind!=='estimate'&&!data.skipped[slot(p,month)]).map(p=>installment(p,month).left))
+    const compact=n=>n>=100000000?fmt.format(Math.round(n/10000000)/10)+' млн':n>=100000?fmt.format(Math.round(n/10000)/10)+' тыс.':cash(n/100)
+    function flow(n,sign){
+       if(!n)return ''
+       const label=cash(n/100)
+       return `<span class="cal-flow cal-${sign==='+'?'in':'out'}">${sign}<span class="cal-long">${label.length>8?compact(n):label}</span><span class="cal-terse">${compact(n)}</span></span>`
+    }
+    function cell(i){
+       const date=month+'-'+pad(i)
+       const list=events.filter(t=>t.date===date)
+       const inc=incoming(list),out=outgoing(list)
+       const active=list.some(t=>t.kind!=='fact'&&t.kind!=='verify')
+       const verify=list.some(t=>t.kind==='verify')
+       const hint=[prettyDate(date),...list.map(t=>t.label+' '+cash(t.amount/100))].join(' · ')
+       const klass=(first+i-1)%7>4?' weekend':''
+       return `<button type="button" class="cal-day${klass}" data-day="${date}" ${date===today?'aria-current="date"':''} aria-pressed="${date===selectedDate}" aria-label="${safe(hint)}" title="${safe(hint)}">
+          <span class="day-no"><span class="cal-mark">${active?'<i class="planned"></i>':''}${verify?'<i style="--tone:#d3ac83"></i>':''}</span><b>${i}</b></span>
+          ${flow(inc,'+')}${flow(out,'−')}</button>`
+    }
+    function detail(t){
+       const info=[t.time,t.detail].filter(Boolean).join(' · ')
+       return `<button class="cal-event" data-kind="${t.kind}" ${t.action}><span>${safe(t.label)}</span>
+       <strong class="${t.amount>0?'cal-in':'cal-out'}">${t.amount>0?'+':''}${cash(t.amount/100)}</strong>
+       <small>${safe(info)}</small></button>`
+    }
+    const group=(title,rows)=>rows.length?`<div class="cal-group"><span class="cal-caption">${title}</span>${rows.map(detail).join('')}</div>`:''
+    const confirmed=dayRows.filter(t=>t.kind==='fact')
+    const later=dayRows.filter(t=>t.kind!=='fact'&&t.kind!=='verify')
+    const pending=dayRows.filter(t=>t.kind==='verify')
+    const difference=incoming(confirmed)-outgoing(confirmed)
+    const future=selectedDate>today
+    const agenda=events.filter(t=>t.date!==selectedDate&&t.kind!=='fact'&&t.kind!=='estimate')
+    const coming=agenda.filter(t=>t.date>=today)
+    const past=agenda.filter(t=>t.date<today).reverse()
+    function agendaSection(label,list){
+       if(!list.length)return ''
+       return `<section class="rt-box cal-group"><h3>${label}</h3>${list.slice(0,4).map(t=>`<button class="cal-event" data-jump="${t.date}"><span>${safe(t.label)}</span><strong class="${t.amount>0?'cal-in':'cal-out'}">${t.amount>0?'+':''}${cash(t.amount/100)}</strong><small>${+t.date.slice(8)} ${genitive()}${t.time?' · '+t.time:''} · ${safe(t.detail)}</small></button>`).join('')}</section>`
+    }
+    const weekday=new Date(selectedDate+'T12:00').toLocaleDateString('ru-RU',{weekday:'long'})
+    return `<section class="rt-wide cal-layout"><div class="rt-box cal-card">
+       <div class="rt-head cal-head"><h2>${monthText()}</h2><button class="secondary" data-today>Сегодня</button></div>
+       <div class="cal-grid" role="group" aria-label="Дни месяца">${days.map(d=>`<div class="cal-weekday">${d}</div>`).join('')}
+       ${'<div aria-hidden="true"></div>'.repeat(first)}${Array.from({length:daysCount},(_,i)=>cell(i+1)).join('')}</div>
+       <div class="cal-dots"><span><i style="--tone:#a2d4be"></i>Доходы</span><span><i style="--tone:#b4bff2"></i>Расходы</span><span><i class="planned"></i>Есть план</span><span><i style="--tone:#d3ac83"></i>Сверить</span></div>
+       <div class="rt-detail"><span class="cal-note">В ячейках — план и факт вместе. Поступления и траты ниже учитывают только подтверждённые операции.</span></div>
+       <div class="cal-summary"><span>Поступило<strong data-month-in>${cash(incoming(fact)/100)}</strong></span><span>Потрачено<strong data-month-out>${cash(outgoing(fact)/100)}</strong></span><span>Платежи без подтверждения<strong data-month-due>${cash(outgoing(planned)/100)}</strong></span></div>
+       ${noDate?`<div class="rt-notice">Платежи без даты · ${cash(noDate/100)} ${button('payments','Указать даты')}</div>`:''}
+    </div>
+    <aside class="cal-agenda"><section class="rt-box cal-panel" aria-live="polite">
+       <div class="rt-head"><h2>${day} ${genitive()}</h2><span class="rt-sm">${weekday}</span></div>
+       <div class="cal-btns"><button class="secondary" data-new="income">＋ Доход</button><button class="rt-action" data-new="expense">＋ Расход</button></div>
+       ${future?'<div class="cal-note">Будущие записи сохраняются как план до подтверждения.</div>':''}
+       ${group('Нужно сверить',pending)}
+       ${group('План',later)}
+       ${group('Подтверждено',confirmed)}
+       ${!dayRows.length?'<div class="rt-notice">На этот день записей нет.</div>':''}
+       ${confirmed.length?`<div class="rt-detail"><span class="rt-sub">Итог дня по факту</span><strong data-day-net>${cash(difference/100)}</strong></div>`:''}
+       ${later.some(t=>t.kind==='estimate')?'<span class="cal-note">Резерв на подписки виден в календаре отдельно. Он не входит в сумму платежей без подтверждения.</span>':''}
+       <div class="rt-detail">${button('payments','Настроить платежи')}${button('budget','План дохода')}</div>
+    </section>${agendaSection('Ближайшие события месяца',coming)}${agendaSection('Проверить за прошлые дни',past)}</aside></section>`
+ }
  function journal(short=false,filtered=null){
    const rows=filtered??forMonth()
    const plus=sum(rows.filter(t=>t.amount>0).map(t=>t.amount)),minus=plus-sum(rows.map(t=>t.amount))
@@ -798,12 +980,27 @@ html,body{margin:0;background:#141516;color-scheme:dark;font:14px "Segoe UI",san
  function bar(){
     const t=data.removed
     return `<div class="rt-wide rt-head toolbar"><div><div class="rt-sm">Общий баланс · все месяцы</div><button class="rt-num" data-new="opening" aria-label="Изменить начальный остаток">${cash(balance()/100)} ${icon('pen',14)}</button></div>
-    <div class="rt-group"><button class="secondary" data-new="income">＋ Доход</button><button class="rt-action" data-new="expense">＋ Расход</button></div></div>
+    ${view==='calendar'?'<span class="rt-sub">Финансовый календарь</span>':'<div class="rt-group"><button class="secondary" data-new="income">＋ Доход</button><button class="rt-action" data-new="expense">＋ Расход</button></div>'}</div>
     ${t?`<div class="rt-wide rt-flex undo"><span>Удалено · ${safe(t.category)} · ${cash(t.amount/100)}</span><button data-restore>Вернуть</button><button data-dismiss aria-label="Закрыть">×</button></div>`:''}`
  }
  function action(b){
     const d=b.dataset
-    if(d.loan!==undefined)loanEditor(+d.loan)
+    if(d.day||d.jump){
+       selectedDate=d.day||d.jump;render()
+       const current=page.querySelector('[data-day="'+selectedDate+'"]')
+       current?.focus({preventScroll:true})
+       if(root.clientWidth<=900)page.querySelector('.cal-panel')?.scrollIntoView({block:'nearest'})
+    }
+    else if(d.today!==undefined){selectedDate=localNow().slice(0,10);chooseMonth(selectedDate.slice(0,7));render()}
+    else if(d.once){
+       const plan=data.oneOff.find(t=>t.planId===d.once)
+       edit(plan.amount>0?'income':'expense',plan)
+    }
+    else if(d.salary){
+       if(selectedDate>localNow().slice(0,10)){view='budget';render();focusInput('incomeDay')}
+       else edit('income',{amount:Number(d.salary),category:incomeCats[0]},selectedDate)
+    }
+    else if(d.loan!==undefined)loanEditor(+d.loan)
     else if(d.loanadd!==undefined){
        if(s.payments.length>=40){window.alert('Достигнут лимит в 40 регулярных платежей.');return true}
        view='payments';render();page.querySelector('[data-add=bank]').click()
@@ -817,7 +1014,10 @@ html,body{margin:0;background:#141516;color-scheme:dark;font:14px "Segoe UI",san
     else if(d.config!==undefined)configure(+d.config)
     else if(d.pay!==undefined)paymentDialog(+d.pay)
     else if(d.alerts!==undefined)openAlerts()
-    else if(d.new)edit(d.new)
+    else if(d.new){
+       const date=view==='calendar'&&d.new!=='opening'?selectedDate:''
+       edit(d.new,null,date,date>localNow().slice(0,10))
+    }
     else if(d.id){const t=data.entries.find(x=>x.id===Number(d.id));edit(t.amount>0?'income':'expense',t)}
     else if(d.tpl!==undefined){const t=data.templates[d.tpl];edit(t.amount>0?'income':'expense',t)}
     else if(d.drop!==undefined){data.templates.splice(+d.drop,1);persist();render()}
@@ -827,7 +1027,9 @@ html,body{margin:0;background:#141516;color-scheme:dark;font:14px "Segoe UI",san
              if(data.entries.some(t=>t.id===data.removed.id))return
              delete data.skipped[data.removed.slot]
           }
-          data.entries.push(data.removed);chooseMonth(data.removed.date.slice(0,7))
+          if(data.removed.planId){data.oneOff??=[];data.oneOff.push(data.removed)}
+          else data.entries.push(data.removed)
+          selectedDate=data.removed.date.slice(0,10);chooseMonth(selectedDate.slice(0,7))
        }
        data.removed=null;persist();render()
     }else if(d.shift){const date=new Date(month+'-01T12:00');date.setMonth(date.getMonth()+Number(d.shift));if(date.getFullYear()<1900||date.getFullYear()>2099)return
@@ -993,7 +1195,7 @@ html,body{margin:0;background:#141516;color-scheme:dark;font:14px "Segoe UI",san
     scheduleTick(true)
     root.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.go===view)))
     document.getElementById('month').textContent=monthText()
-    page.innerHTML=bar()+alertBox()+({home,budget,payments,loans,goal,analytics,journal:()=>journal()})[view](totals())+(view==='home'?journal(true):'')
+    page.innerHTML=bar()+alertBox()+({home,budget,payments,loans,goal,analytics,calendar,journal:()=>journal()})[view](totals())+(view==='home'?journal(true):'')
     update()
  }
  const focusInput=key=>{

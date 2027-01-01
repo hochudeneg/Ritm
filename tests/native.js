@@ -7,6 +7,9 @@ document.querySelector('[name=amount]').value="123,45"
 document.querySelector('[name=note]').value="Проверка"
 document.querySelector('form').requestSubmit()
 const after=JSON.parse(host.Read())
-return [initial.entries?.length||0,after.entries.length,after.entries.at(-1).amount,document.querySelector('.entry').innerText]
+const label=document.querySelector('.entry').innerText
+document.querySelector('nav [data-go=calendar]').click()
+const count=document.querySelectorAll('.cal-day').length
+return [initial.entries?.length||0,after.entries.length,after.entries.at(-1).amount,label,count,document.querySelector('[data-month-out]').innerText]
 }catch(e){return String(e)}
 })()
