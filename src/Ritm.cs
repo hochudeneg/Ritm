@@ -10,9 +10,9 @@ using Microsoft.Web.WebView2.WinForms;
 using Microsoft.Web.WebView2.Core;
 [assembly: AssemblyTitle("Ритм · Тестовая сборка")]
 [assembly: AssemblyProduct("Ритм")]
-[assembly: AssemblyVersion("0.0.4.0")]
-[assembly: AssemblyFileVersion("0.0.4.0")]
-[assembly: AssemblyInformationalVersion("0.0.4-test")]
+[assembly: AssemblyVersion("0.0.5.0")]
+[assembly: AssemblyFileVersion("0.0.5.0")]
+[assembly: AssemblyInformationalVersion("0.0.5-test")]
 
 static class Program {
     internal static string root = Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"data");
@@ -83,7 +83,7 @@ class MainForm:Form{
     WebView2 web=new WebView2();
     NotifyIcon tray=new NotifyIcon();
     public MainForm(){
-        Text="Ритм 0.0.4  ·  Тестовая сборка";
+        Text="Ритм 0.0.5  ·  Тестовая сборка";
         Icon=Icon.ExtractAssociatedIcon(Application.ExecutablePath);
         StartPosition=FormStartPosition.CenterScreen;
         MinimumSize=new Size(650,530);

@@ -281,6 +281,12 @@ html,body{margin:0;background:#141516;color-scheme:dark;font:14px "Segoe UI",san
 @container(max-width:900px){#ritm27 .cal-layout{grid-template-columns:minmax(0,1fr)}#ritm27 .cal-day{min-height:66px}#ritm27 .cal-panel{gap:10px}#ritm27 .cal-panel .cal-btns button{flex:0 0 auto;padding-inline:14px}}
 @container(max-width:695px){#ritm27 .rt-tabbar{display:grid;grid-template-columns:repeat(4,1fr)}#ritm27 .cal-day{min-height:60px}#ritm27 .cal-grid{gap:3px}}
 @container(max-width:560px){#ritm27 .cal-terse{display:inline}#ritm27 .cal-long{display:none}#ritm27 .cal-day{min-height:50px;padding:3px}#ritm27 .cal-card{padding:9px}#ritm27 .cal-flow{font-size:10px}#ritm27 .cal-mark{gap:1px}}
+#ritm27 .pot{display:grid;align-content:start;gap:13px;overflow-wrap:anywhere}
+#ritm27 .pot .rt-flex,#ritm27 .pot .rt-head{flex-wrap:wrap;gap:8px;margin:0;font-size:14px}
+#ritm27 .pot .rt-huge{margin:0;font-size:30px}
+#ritm27 .pot .rt-sm{line-height:1.55}
+#ritm27 summary{cursor:pointer}
+#ritm27 .pot-history{overflow-wrap:anywhere}
 </style>
 <header class="rt-top">
  <div class="rt-name"><svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="10" fill="currentColor"/><path d="M5 18h5l4-9 4.5 14 3.5-9h5" stroke="#1a1b1c" stroke-width="2.7" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>Ритм</div>
@@ -291,11 +297,11 @@ html,body{margin:0;background:#141516;color-scheme:dark;font:14px "Segoe UI",san
  <button class="cursor-interaction" data-go="payments" aria-pressed="false">Платежи</button>
  <button data-go="loans" aria-pressed="false">Кредиты</button>
  <button data-go="analytics" aria-pressed="false">Аналитика</button>
- <button class="cursor-interaction" data-go="goal" aria-pressed="false">Цель</button>
+ <button class="cursor-interaction" data-go="savings" aria-pressed="false">Цели</button>
  </nav>
  <div class="rt-date rt-group"><button data-shift="-1" aria-label="Предыдущий месяц">‹</button><span id="month"></span><button data-shift="1" aria-label="Следующий месяц">›</button></div>
 </header>
-<div class="rt-page" id="rt-content"></div><footer><span>Ритм 0.0.4 · Тестовая сборка</span><span id="saveStatus">Журнал в папке data</span></footer><dialog id="editor"></dialog>
+<div class="rt-page" id="rt-content"></div><footer><span>Ритм 0.0.5 · Тестовая сборка</span><span id="saveStatus">Журнал в папке data</span></footer><dialog id="editor"></dialog>
 </div>
 <script>
 (()=>{try{
@@ -968,6 +974,115 @@ html,body{margin:0;background:#141516;color-scheme:dark;font:14px "Segoe UI",san
        <div class="rt-detail">${button('payments','Настроить платежи')}${button('budget','План дохода')}</div>
     </section>${agendaSection('Ближайшие события месяца',coming)}${agendaSection('Проверить за прошлые дни',past)}</aside></section>`
  }
+ // Накопления перераспределяют остаток между целями и свободными деньгами.
+ const pots=data.savings??={goals:[],moves:[],payday:''}
+ const potTotal=id=>sum(pots.moves.filter(x=>x.goal===id).map(x=>x.amount))
+ const rub=k=>cash(k/100)
+ const monthIndex=m=>Number(m.slice(0,4))*12+Number(m.slice(5,7))-1
+ const monthLabel=i=>pad(i%12+1)+'.'+Math.floor(i/12)
+ function spendingPlan(){
+    const now=localNow(),today=now.slice(0,10),current=today.slice(0,7),plan=planFor(current,false)
+    const paydayIn=m=>m+'-'+pad(planFor(m,false).incomeDay)
+    const end=pots.payday||(paydayIn(current)>today?paydayIn(current):paydayIn(nextMonth(current)))
+    const days=localDay(end)-localDay(today)
+    const held=sum(pots.moves.map(x=>x.amount))
+    const added=sum(pots.moves.filter(x=>x.date.startsWith(current)).map(x=>x.amount))
+    const target=Math.round(plan.basis*plan.rate)
+    const reserve=Math.max(0,target-Math.max(0,added))
+    // Доход с будущей датой пока недоступен. Автозаписи уже входят в баланс.
+    const available=balance()-sum(data.entries.filter(t=>t.amount>0&&t.date>now).map(t=>t.amount))
+    let bills=sum((data.oneOff||[]).filter(t=>t.amount<0&&t.date.slice(0,10)<=end).map(t=>-t.amount))
+    for(let m=current;m<=end.slice(0,7);m=nextMonth(m)){
+       const {payments}=planFor(m,false)
+       const listed=sum(payments.filter(p=>p.kind==='sub').map(p=>Math.round(p.amount*100)))
+       const manual=sum(data.entries.filter(t=>t.date.startsWith(m)&&t.category==='Подписки'&&!t.slot&&t.amount<0).map(t=>-t.amount))
+       for(const p of payments){
+          if(!p.amount||p.day&&dueDate(p,m)>end)continue
+          const part=installment(p,m)
+          if(part.pending||data.skipped[part.key]||p.kind!=='bank'&&part.paid)continue
+          bills+=p.kind==='estimate'?Math.max(0,Math.round(part.required)-listed-manual):Math.round(part.left)
+       }
+    }
+    const free=available-held-reserve-bills
+    return {days,end,current,held,added,target,reserve,available,bills,free,rate:plan.rate}
+ }
+ function potCard(g,current){
+    const value=potTotal(g.id),left=Math.max(0,g.target-value)
+    const percent=Math.min(100,Math.floor(value*100/g.target))
+    const start=monthIndex(current),months=g.deadline?monthIndex(g.deadline)-start+1:0
+    const finish=g.pace?start+Math.ceil(left/g.pace)-1:null
+    const forecast=finish===null?'Укажите взнос для прогноза':finish>119999?'За пределами 9999 года':'Прогноз · '+monthLabel(finish)
+    const need=!g.deadline?'Без срока':months<=0?'Срок прошёл':`До ${monthLabel(start+months-1)} включительно · нужно ${rub(Math.ceil(left/months))} в месяц`
+    return `<section class="rt-box pot">
+       <div class="rt-head"><h2>${safe(g.name)}</h2><button class="secondary" data-pot="edit" data-id="${g.id}">Изменить</button></div>
+       <div class="rt-flex"><strong>${rub(value)} из ${rub(g.target)}</strong><span class="rt-mint">${percent}%</span></div>
+       <span class="track"><i style="width:${percent}%;--tone:var(--mint)"></i></span>
+       <div class="rt-sm">${left?`${need}<br>${forecast}${g.pace?' при '+rub(g.pace)+' в месяц':''}`:'Цель достигнута'}</div>
+       <div class="rt-flex"><button class="rt-action" data-pot="add" data-id="${g.id}">Пополнить</button>${value?`<button class="secondary" data-pot="back" data-id="${g.id}">Вернуть в бюджет</button>`:''}</div>
+    </section>`
+ }
+ function savings(){
+    const a=spendingPlan(),valid=a.days>0
+    const line=(name,value)=>`<div class="rt-flex"><span class="rt-sub">${name}</span><strong>${rub(value)}</strong></div>`
+    const history=pots.moves.slice().reverse().map(x=>`<div class="rt-detail"><span>${prettyDate(x.date)} · ${safe(pots.goals.find(g=>g.id===x.goal)?.name||x.name)}</span><strong>${x.amount>0?'+':''}${rub(x.amount)}</strong></div>`).join('')
+    return `${title('Накопления на сегодня',button('goal','Рост дохода'))}
+    <section class="rt-box pot">
+      <div class="rt-head"><h2>Бюджет на день</h2><button class="secondary" data-pot="date">До ${prettyDate(a.end)} ${icon('pen',14)}</button></div>
+      ${valid?`<div class="rt-huge rt-mint" id="daily">${rub(Math.max(0,Math.floor(a.free/a.days)))}</div>
+      <div class="rt-sm">${a.free<0?`<span class="rt-warn">Не хватает ${rub(-a.free)}</span>`:`Свободно ${rub(a.free)} · дней до зарплаты — ${a.days}`}</div>
+      ${line('Баланс без будущих доходов',a.available)}${line('Платежи и планы',a.bills)}${line('В целях и резерве',a.held+a.reserve)}
+      <details class="rt-sm"><summary>Как рассчитано</summary>Из баланса вычтены накопления, остаток резерва за текущий месяц и расходы по плану до даты зарплаты включительно. Учитываются регулярные платежи с начала месяца, в том числе без даты, и открытые разовые расходы. Дни считаются с сегодняшнего до дня перед зарплатой.</details>`:'<p class="rt-warn">Уточните следующую дату зарплаты для расчёта.</p>'}
+    </section>
+    <section class="rt-box pot">
+      <div class="rt-head"><h2>В целях</h2>${button('budget','Бюджет')}</div>
+      <div class="rt-huge">${rub(a.held)}</div>
+      <span class="rt-sm">План на ${monthLabel(monthIndex(a.current))} · ${a.rate}% от оклада до налогов</span>
+      ${line('План накоплений',a.target)}${line('Пополнения минус возвраты',a.added)}${line('Осталось зарезервировано',a.reserve)}
+      <span class="rt-sm">Резерв уменьшает дневной бюджет автоматически. Распределяйте деньги по целям вручную. Общий баланс не меняется.</span>
+    </section>
+    <div class="rt-topline rt-wide"><h2>Мои цели</h2><button class="rt-action" data-pot="new">＋ Новая цель</button></div>
+    ${pots.goals.map(g=>potCard(g,a.current)).join('')||'<div class="rt-box rt-wide rt-sub">На что копим? Укажите сумму и срок, чтобы узнать размер ежемесячного взноса.</div>'}
+    ${history?`<details class="rt-wide rt-box pot-history"><summary>История накоплений · ${pots.moves.length}</summary>${history}</details>`:''}`
+ }
+ function potDialog(mode,id){
+    const g=pots.goals.find(x=>x.id===id),today=localNow().slice(0,10)
+    const edit=mode==='edit'||mode==='new',back=mode==='back',date=mode==='date'
+    const heading=date?'Следующая зарплата':edit?g?'Изменить цель':'Новая цель':(back?'Вернуть в бюджет':'Пополнить')+' · '+safe(g.name)
+    const formFields=date?field('payday','Дата для дневного бюджета',pots.payday||spendingPlan().end,'date',`min="${today}" max="2099-12-31"`)+`<div class="rt-sm">Оставьте поле пустым для расчёта по дню зарплаты из бюджета.</div>`:
+      edit?field('label','Название',g?.name||'','text','required maxlength="60"')+field('amount','Сумма цели, ₽',g?pricetext(g.target):'','text','required')+field('deadline','Накопить к концу месяца',g?.deadline||'','month','max="2099-12"')+field('pace','Взнос для прогноза, ₽ в месяц',g?.pace?pricetext(g.pace):'')+'<div class="rt-sm">Срок и взнос необязательны. Прогноз предполагает первый взнос в текущем месяце.</div>':
+      field('amount','Сумма, ₽','','text','required autofocus')+`<div class="rt-sm">В цели ${rub(potTotal(id))}. Это внутренний перевод без записи расхода или дохода.</div>`
+    dlg.innerHTML=`<form><h2 style="overflow-wrap:anywhere">${heading}</h2>${formFields}<div role="alert" class="rt-warn"></div>
+      <div class="rt-flex"><button type="button" data-close>Отмена</button><button class="rt-action" type="submit">Сохранить</button></div>
+      ${edit&&g&&!potTotal(id)?'<button type="button" data-drop>Удалить пустую цель</button>':''}</form>`
+    const done=()=>{persist();dlg.close();render()}
+    dlg.querySelector('[data-close]').onclick=()=>dlg.close()
+    const drop=dlg.querySelector('[data-drop]')
+    if(drop)drop.onclick=()=>{
+       if(!drop.dataset.confirm){drop.dataset.confirm='1';drop.textContent='Подтвердить удаление';return}
+       pots.goals=pots.goals.filter(x=>x!==g);done()
+    }
+    dlg.querySelector('form').onsubmit=e=>{
+       e.preventDefault()
+       const f=Object.fromEntries(new FormData(e.target)),fail=t=>dlg.querySelector('[role=alert]').textContent=t
+       if(date){pots.payday=f.payday;done();return}
+       const amount=cents(f.amount)
+       if(!(amount>0))return fail('Введите положительную сумму.')
+       if(edit){
+          const pace=f.pace.trim()?cents(f.pace):0
+          if(!f.label.trim()||!(pace>=0)||amount<potTotal(id))return fail('Проверьте название, взнос и сумму цели. Сумма должна покрывать накопленное.')
+          const info={name:f.label.trim(),target:amount,deadline:f.deadline,pace}
+          if(g)Object.assign(g,info)
+          else pots.goals.push({id:newUid(),...info})
+       }else{
+          const a=spendingPlan()
+          if(back&&amount>potTotal(id))return fail('В цели меньше денег.')
+          if(!back&&amount>a.available-a.held)return fail('Недостаточно денег вне целей.')
+          pots.moves.push({goal:id,name:g.name,date:localNow(),amount:back?-amount:amount})
+       }
+       done()
+    }
+    dlg.showModal()
+ }
  function journal(short=false,filtered=null){
    const rows=filtered??forMonth()
    const plus=sum(rows.filter(t=>t.amount>0).map(t=>t.amount)),minus=plus-sum(rows.map(t=>t.amount))
@@ -985,6 +1100,7 @@ html,body{margin:0;background:#141516;color-scheme:dark;font:14px "Segoe UI",san
  }
  function action(b){
     const d=b.dataset
+    if(d.pot){potDialog(d.pot,d.id);return true}
     if(d.day||d.jump){
        selectedDate=d.day||d.jump;render()
        const current=page.querySelector('[data-day="'+selectedDate+'"]')
@@ -1193,9 +1309,9 @@ html,body{margin:0;background:#141516;color-scheme:dark;font:14px "Segoe UI",san
  }
  function render(){
     scheduleTick(true)
-    root.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.go===view)))
+    root.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.go===(view==='goal'?'savings':view))))
     document.getElementById('month').textContent=monthText()
-    page.innerHTML=bar()+alertBox()+({home,budget,payments,loans,goal,analytics,calendar,journal:()=>journal()})[view](totals())+(view==='home'?journal(true):'')
+    page.innerHTML=bar()+alertBox()+({home,budget,payments,loans,goal,savings,analytics,calendar,journal:()=>journal()})[view](totals())+(view==='home'?journal(true):'')
     update()
  }
  const focusInput=key=>{

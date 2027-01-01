@@ -40,8 +40,8 @@ const path=require('node:path')
  assert.match(await p.locator('[data-num=subInfo]').innerText(),/400/)
  for(const width of [650,850,1150]){
    await p.setViewportSize({width,height:820})
-   for(const k of ['home','budget','payments','goal','journal']){
-     await click('nav [data-go='+k+']')
+   for(const k of ['home','budget','payments','savings','goal','journal']){
+     await click((k==='goal'?'#rt-content':'nav')+' [data-go='+k+']')
      assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth), k+' '+width)
    }
  }
