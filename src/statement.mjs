@@ -137,6 +137,66 @@ function category(r){
     if(/^(ЯНДЕКС ТАКСИ|YANDEX[ ._-]*TAXI)/i.test(r.description))return 'Транспорт'
     return 'Другое'
 }
+// Сначала узнаём продавцов и списания. Возврат может оказаться раньше покупки в файле.
+const merchants=[
+    [/^(?:ПЯТ[ЕЁ]РОЧКА|PYATEROCHKA)/,'Пятёрочка','Продукты и питание'],
+    [/^(?:МАГНИТ|MAGNIT)(?: |$)/,'Магнит','Продукты и питание'],
+    [/^(?:ВКУСВИЛЛ|VKUSVILL)/,'ВкусВилл','Продукты и питание'],
+    [/^(?:КРАСНОЕ&БЕЛОЕ|КРАСНОЕ И БЕЛОЕ)/,'Красное и Белое','Продукты и питание'],
+    [/^(?:БУРГЕР КИНГ|BURGER KING)/,'Burger King','Продукты и питание'],
+    [/^(?:ВКУСНО И ТОЧКА|ВКУСНО — И ТОЧКА)/,'Вкусно и точка','Продукты и питание'],
+    [/^(?:ЯНДЕКС|YANDEX)[* _.-]*(?:GO|TAXI|ТАКСИ)(?: |$)/,'Яндекс Такси','Транспорт'],
+    [/^(?:АПТЕКА|APTEKA)(?: |$)/,null,'Здоровье и быт'],
+    [/^(?:STEAM|FUNPAY|PLAYSTATION|XBOX)(?: |$)/,null,'Развлечения'],
+    [/^(?:STUDY24|STUDYAI\.RU|SKILLBOX|STEPik|GEEKBRAINS)(?: |$)/i,null,'Образование и курсы'],
+    [/^(?:BOOSTY|ЯНДЕКС ПЛЮС|YANDEX[ ._-]*PLUS|VK MUSIC|КИНОПОИСК|IVI|OKKO)(?: |$)/,null,'Подписки'],
+    [/^(?:ПОПОЛНЕНИЕ БАЛАНСА ТЕЛЕФОНА|АВТОПЛАТ[ЕЁ]Ж МОБИЛЬНАЯ СВЯЗЬ)/,null,'Подписки']
+]
+function merchant(t){
+    const text=t.note.trim().toUpperCase().replace(/\s+/g,' ')
+    const key=text.replace(/^(?:SBSCR_|YM\*)/,'').replace(/\s+(?:RUS|RUSSIA)$/,'').trim()
+    const hit=merchants.find(([re])=>re.test(key))
+    const recurring=/^SBSCR_/.test(text)
+    // Не создаём правила по именам получателей, номерам счетов и общим текстам переводов.
+    if(!hit&&!recurring&&(/^(?:Перевод|Внесение|Снятие)/i.test(t.bank.label)||
+        /^(?:ПЕРЕВОД|СЧ[ЕЁ]Т|БАНКОМАТ|ИП |SBERBANK|KARTA-|VKLAD-|.+CARD\D*CARD|ОПЕРАЦИЯ ПО)/.test(key)))return {}
+    const name=hit?.[1]||key
+    if(!/[A-ZА-ЯЁ]{3}/i.test(name)||name.length>90)return {}
+    return {name,category:recurring?'Подписки':hit?.[2]}
+}
+export function organize(rows,rules=[],history=[]){
+    const purchases=new Map()
+    const index=t=>{
+        if(!t.bank||t.amount>=0||t.flow==='own')return
+        const k=t.bank.key+'|'+t.note.toUpperCase()
+        if(!purchases.has(k))purchases.set(k,[])
+        purchases.get(k).push(t)
+    }
+    history.forEach(index)
+    for(const t of rows){
+        if(!t.bank||t.slot)continue
+        if(/^(?:SBERBANK ONL@IN )?(?:KARTA-VKLAD|VKLAD-KARTA)$/i.test(t.note.trim())){
+            t.flow='own'
+        }else if(t.amount>0&&/^Возврат|^Отмена операции/i.test(t.bank.label)){
+            t.flow='refund'
+        }else if(t.amount<0){
+            const m=merchant(t)
+            if(m.name)t.merchant=m.name
+            const learned=m.name&&rules.find(r=>r.key===m.name)
+            t.category=learned?.category||m.category||t.category
+            index(t)
+        }
+    }
+    for(const t of rows){
+        if(t.flow!=='refund')continue
+        const matches=(purchases.get(t.bank.key+'|'+t.note.toUpperCase())||[]).filter(x=>
+            x.date.slice(0,10)<=t.date.slice(0,10)&&-x.amount>=t.amount)
+        const exact=matches.filter(x=>x.amount===-t.amount)
+        const categories=new Set((exact.length?exact:matches).map(x=>x.category))
+        t.category=categories.size===1?[...categories][0]:'Другое'
+    }
+    return rows
+}
 export function prepareImport(data,statement){
     const {key,from,to,opening,closing}=statement
     const wallet=data.wallets.find(w=>w.sber?.key===key)
@@ -173,6 +233,8 @@ export function prepareImport(data,statement){
         const note=r.description.replace(/\.?\s*Операция по (карте|сч[её]ту)\s*\*+\d+\s*\.?$/i,'').trim()
         additions.push({r,candidates,note:(note||r.label).slice(0,140),category:category(r)})
     }
+    const enriched=organize(additions.map(a=>({bank:{...a.r,key},date:a.r.date,amount:a.r.amount,note:a.note,category:a.category})),data.rules,data.entries)
+    enriched.forEach(({flow,category,merchant},i)=>Object.assign(additions[i],{flow,category,merchant}))
     if(prev&&additions.length){
         // Сверяем именно данные банка, независимо от ручных правок и переводов в журнале.
         let balance=history.opening
@@ -194,7 +256,7 @@ export function applyImport(data,plan,id,nextId){
     }
     target.opening+=shift
     target.sber=history
-    for(const {r,note,category,candidates,choice} of additions){
+    for(const {r,note,category,candidates,choice,flow,merchant} of additions){
         const bank={key:history.key,...r}
         check(!candidates.length||choice!==undefined,'Для каждого совпадения выберите действие.')
         if(choice>=0){
@@ -202,9 +264,13 @@ export function applyImport(data,plan,id,nextId){
             const existing=(type==='bank'?copy.entries:copy.transfers).find(e=>e.id===t.id)
             check(existing&&!existing[type],'Нельзя связать две операции банка с одной записью.')
             existing[type]=bank
+            if(type==='bank'&&!existing.slot){
+                if(merchant)existing.merchant=merchant
+                if(flow)Object.assign(existing,{flow,category})
+            }
             if(existing.automatic)existing.verified=true
         }else{
-            copy.entries.push({id:nextId++,wallet:target.id,amount:r.amount,date:r.date,note,category,bank})
+            copy.entries.push({id:nextId++,wallet:target.id,amount:r.amount,date:r.date,note,category,bank,flow,merchant})
         }
     }
     return copy

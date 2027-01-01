@@ -165,6 +165,39 @@ html,body{margin:0;background:#141516;color-scheme:dark;font:14px "Segoe UI",san
 #editor input:not([type=checkbox]),#editor select{background:#161719;color:white;font:15px "Segoe UI";border:1px solid #44464b;border-radius:9px;padding:10px;width:100%}
 #editor label.inline{display:flex;align-items:center}
 #editor [data-erase]{color:var(--coral)}
+#ritm27 .journal-filters{display:grid;grid-template-columns:1.55fr .84fr .94fr 1.28fr;gap:12px;margin:17px 0 8px}
+#ritm27 .journal-filters label{display:grid;gap:5px;font-size:12px;color:var(--fade);min-width:0}
+#ritm27 .journal-filters :is(input,select){width:100%;min-width:0;font:14px "Segoe UI",sans-serif;color:var(--ink);background:#161719;border:1px solid #393b3e;padding:9px 10px;border-radius:10px;height:40px}
+#ritm27 .journal-filters input::placeholder{color:#97999d}
+#ritm27 .journal-extra{grid-template-columns:1.4fr 1fr 1fr .9fr .9fr;margin-top:12px}
+#ritm27 .journal-totals{border-block:1px solid var(--line);font-size:13px;color:var(--fade);padding:13px 0;margin-top:12px;gap:8px 18px}
+#ritm27 .journal-totals strong{color:var(--ink);font-weight:600;white-space:nowrap;margin-left:4px}
+#ritm27 .journal-totals span:first-child{margin-right:auto}
+#ritm27 .journal-actions .rt-group{gap:4px}
+#ritm27 .journal-actions button{font-size:13px}
+#ritm27 .journal-actions [aria-expanded=true]{color:var(--mint)}
+#ritm27 .journal-actions [data-clear-filters]{color:var(--fade)}
+#ritm27 .batch-bar{padding:10px 12px;background:#282b2d;border-radius:10px;margin-top:12px;position:sticky;top:6px;z-index:2;box-shadow:0 6px 12px #0002}
+#ritm27 .batch-bar label{display:flex;align-items:center;gap:9px}
+#ritm27 .batch-bar button:disabled{opacity:.52}
+#ritm27 .pick-entry{display:grid;grid-template-columns:28px minmax(0,1fr);align-items:center}
+#ritm27 .pick-entry:has(:checked){background:#a2d4be0d}
+#ritm27 :is(.batch-bar,.pick-entry) input{width:17px;height:17px;accent-color:var(--mint);cursor:pointer}
+#ritm27 .pick-entry input:disabled{cursor:default}
+#ritm27 .entry{min-width:0}
+#editor .bank-meta{min-width:0}
+#editor .inline{overflow-wrap:anywhere}
+@container(max-width:900px){
+ #ritm27 .journal-filters{grid-template-columns:1.25fr 1fr}
+ #ritm27 .journal-extra{grid-template-columns:1fr 1fr}
+ #ritm27 .journal-extra label:first-child{grid-column:1/-1}
+}
+@container(max-width:650px){
+ #ritm27 .journal-totals{gap:6px 12px;justify-content:flex-start}
+ #ritm27 .journal-totals span:first-child{flex-basis:100%}
+ #ritm27 .entry{grid-template-columns:98px minmax(0,1fr) auto 15px;gap:7px}
+ #ritm27 .journal-filters{grid-template-columns:1fr 1fr;gap:8px}
+}
 #editor:has(.bank-preview){width:min(730px,95vw);padding:20px;max-height:95vh}
 #editor .bank-preview{gap:12px;display:flex;flex-direction:column;max-height:calc(95vh - 43px)}
 #editor .bank-preview>*{flex-shrink:0}
@@ -332,7 +365,7 @@ html,body{margin:0;background:#141516;color-scheme:dark;font:14px "Segoe UI",san
  </nav>
  <div class="rt-date rt-group"><button data-shift="-1" aria-label="Предыдущий месяц">‹</button><span id="month"></span><button data-shift="1" aria-label="Следующий месяц">›</button></div>
 </header>
-<div class="rt-page" id="rt-content"></div><footer><button data-changes>Ритм 0.0.8 · Что нового</button><template id="releaseNotes"><!--changes--></template><span id="saveStatus">Журнал в папке data</span></footer><dialog id="editor"></dialog>
+<div class="rt-page" id="rt-content"></div><footer><button data-changes>Ритм 0.0.9 · Что нового</button><template id="releaseNotes"><!--changes--></template><span id="saveStatus">Журнал в папке data</span></footer><dialog id="editor"></dialog>
 <input type="file" id="statementFile" accept=".pdf,application/pdf" hidden>
 </div>
 <script>
@@ -451,7 +484,7 @@ html,body{margin:0;background:#141516;color-scheme:dark;font:14px "Segoe UI",san
           const key=slot(p,m),date=dueAt(p,m),delta=localDay(date)-localDay(now)
           const part=installment(p,m)
           if(data.skipped[key]||part.pending||!part.left||(p.kind!=='bank'&&part.paid))continue
-          const candidates=data.entries.filter(t=>!t.slot&&walletOf(t)===walletOf(p)&&t.category===categoryOf(p)&&t.amount===-part.left&&t.date.startsWith(m))
+          const candidates=data.entries.filter(t=>!t.slot&&t.flow!=='own'&&walletOf(t)===walletOf(p)&&t.category===categoryOf(p)&&t.amount===-part.left&&t.date.startsWith(m))
           const possible=candidates.some(t=>t.note===p.name||!t.note||t.date.slice(0,10)===date.slice(0,10))
           const alreadyRecorded=part.rows.some(t=>t.automatic||t.reconciled)
           if(p.auto&&date<=now&&!possible&&!alreadyRecorded){
@@ -638,7 +671,7 @@ html,body{margin:0;background:#141516;color-scheme:dark;font:14px "Segoe UI",san
     const p=s.payments[i],key=slot(p,month),bank=p.kind==='bank',part=installment(p,month)
     const t=bank?part.pending:linked(p,month)
     if(t&&!outstanding(t)){edit('expense',t);return}
-    const existing=forMonth().filter(x=>x.amount<0&&!x.slot)
+    const existing=forMonth().filter(x=>x.amount<0&&x.flow!=='own'&&!x.slot)
     const possible=existing.find(x=>walletOf(x)===walletOf(p)&&x.amount===-part.left&&x.category===categoryOf(p)&&x.note===p.name)
     dlg.innerHTML=`<form><h2>${safe(p.name)}</h2><div class="rt-sm">${t?'Расход уже учтён. Сверьте его с банком.':'Отметка об оплате записывает расход в журнал.'}</div>
     <label>Запись в журнале<select name="source"><option value="">${t?'Подтвердить автозапись':'Добавить расход'}</option>${existing.map(x=>`<option value="${x.id}" ${x===possible?'selected':''}>${prettyDate(x.date)} · ${cash(-x.amount/100)} · ${safe(x.note||x.category)} · ${walletLabel(x)}</option>`).join('')}</select></label>
@@ -691,29 +724,89 @@ html,body{margin:0;background:#141516;color-scheme:dark;font:14px "Segoe UI",san
     return n
  }
  let selectedDate=localNow().slice(0,10)
+ // Остаток учитывает все банковские движения, отчёты — только доходы и чистые расходы.
+ const isIncome=t=>t.flow!=='own'&&t.flow!=='refund'&&t.amount>0
+ const isExpense=t=>t.flow!=='own'&&(t.flow==='refund'||t.amount<0)
+ const entryLabel=t=>t.flow==='own'?'Свои переводы':t.flow==='refund'?'Возврат · '+t.category:t.category
+ const optionsFor=(values,selected)=>values.map(v=>`<option ${v===selected?'selected':''}>${safe(v)}</option>`).join('')
+ const forgetCategory=key=>{data.rules=(data.rules||[]).filter(r=>r.key!==key)}
+ function learnCategory(t){
+    if(!t.merchant||t.amount>=0||t.flow==='own')return
+    forgetCategory(t.merchant)
+    data.rules.push({key:t.merchant,category:t.category})
+ }
+ function flowControls(t){
+    return `<label>В отчётах<select name="flow">
+       <option value="">${t.amount>0?'Доход':'Расход'}</option>
+       ${t.amount>0?`<option value="refund" ${t.flow==='refund'?'selected':''}>Возврат покупки</option>`:''}
+       <option value="own" ${t.flow==='own'?'selected':''}>Свой перевод</option></select></label>
+       <p data-flow-help class="rt-sm"></p>
+       ${t.merchant&&t.amount<0?`<label class="inline"><input name="learn" type="checkbox" checked>Запомнить категорию для «${safe(t.merchant)}»</label>`:''}`
+ }
+ function setupFlow(t){
+    const select=dlg.querySelector('[name=flow]')
+    if(!select)return
+    const category=dlg.querySelector('[name=category]')
+    const template=dlg.querySelector('[name=template]')
+    const choices={expense:'Другое',income:'Другой доход'}
+    let mode=t.amount<0||t.flow==='refund'?'expense':'income'
+    const update=()=>{
+       const own=select.value==='own',refund=select.value==='refund'
+       const next=refund||t.amount<0?'expense':'income'
+       choices[mode]=category.value
+       mode=next
+       category.innerHTML=optionsFor(mode==='expense'?expenseCats:incomeCats,choices[mode])
+       category.parentElement.firstChild.textContent=next==='income'?'Источник':'Категория'
+       category.parentElement.hidden=own
+       if(template){
+          template.parentElement.hidden=own||refund
+          if(own||refund)template.checked=false
+       }
+       const learn=dlg.querySelector('[name=learn]')
+       if(learn)learn.parentElement.hidden=own
+       const help=dlg.querySelector('[data-flow-help]')
+       help.hidden=!own&&!refund
+       help.textContent=own?'Сумма останется в балансе счёта. В доходах и расходах перевод не учитывается.':refund?'Возврат уменьшает расходы выбранной категории в месяце зачисления.':''
+    }
+    select.onchange=update
+    update()
+ }
+ function showRules(){
+    const rules=data.rules||[]
+    dlg.innerHTML=`<div class="rt-head"><h2>Правила категорий</h2><button data-close>Закрыть</button></div>
+       <p class="rt-sm bank-message">При изменении категории покупки «Ритм» запоминает её для новых списаний у того же продавца. Правила хранятся в журнале. Удаление правила не меняет прежние записи.</p>
+       ${rules.map((r,i)=>`<div class="rt-detail bank-meta"><span>${safe(r.key)}<br><span class="rt-sm">${safe(r.category)}</span></span><button data-forget="${i}">Забыть</button></div>`).join('')||'<p class="bank-message">Сохранённых правил пока нет.</p>'}`
+    dlg.querySelector('[data-close]').onclick=()=>dlg.close()
+    for(const b of dlg.querySelectorAll('[data-forget]'))b.onclick=()=>{
+       rules.splice(+b.dataset.forget,1);persist();showRules()
+    }
+    if(!dlg.open)dlg.showModal()
+ }
  function edit(mode,old=null,calendarDate='',planning=false){
     const opening=mode==='opening',income=mode==='income'
     const planned=!!old?.planId
     const editing=!!old?.id||planned
     const loan=old?.slot&&data.plans[old.slot.slice(0,7)]?.payments.some(p=>p.kind==='bank'&&slot(p,old.slot.slice(0,7))===old.slot)
-    const options=income?incomeCats:expenseCats
+    const options=income&&old?.flow!=='refund'?incomeCats:expenseCats
     const now=localNow()
     const dt=calendarDate?calendarDate+(calendarDate===now.slice(0,10)?now.slice(10):'T12:00'):month===now.slice(0,7)?now:month+'-01T12:00'
     const amt=opening?pricetext(data.opening):old?pricetext(Math.abs(old.amount)):''
-    dlg.innerHTML=`<form><div class="rt-head"><h2>${opening?'Начальный остаток':(planning?'Запланировать ':editing?'Изменить ':'Добавить ')+(income?'доход':'расход')}</h2><button type="button" aria-label="Закрыть" data-close>✕</button></div>
+    dlg.innerHTML=`<form><div class="rt-head"><h2>${opening?'Начальный остаток':(planning?'Запланировать ':editing?'Изменить ':'Добавить ')+(old?.flow==='refund'?'возврат':old?.flow==='own'?'свой перевод':income?'доход':'расход')}</h2><button type="button" aria-label="Закрыть" data-close>✕</button></div>
     ${planning||planned?'<div class="rt-sm loan-meta">Разовый план. Деньги попадут в журнал только после подтверждения. Для регулярной зарплаты измените дату и сумму в бюджете.</div>':''}
     ${field('amount',opening?'Остаток до первой операции, ₽':'Сумма, ₽',amt,'text','required inputmode="decimal" autofocus')}
-    ${opening?'':`<label>${income?'Источник':'Категория'}<select name="category">${options.map(c=>`<option ${c===old?.category?'selected':''}>${c}</option>`).join('')}</select></label>
+    ${opening?'':`<label>${income&&old?.flow!=='refund'?'Источник':'Категория'}<select name="category">${options.map(c=>`<option ${c===old?.category?'selected':''}>${c}</option>`).join('')}</select></label>
     ${walletSelect(old?.wallet)}
     ${field('date','Дата и время',editing?old.date:dt,'datetime-local','required min="1900-01-01T00:00" max="2099-12-31T23:59"')}
     ${field('note','Комментарий',old?.note||'','text','maxlength="140" placeholder="Необязательно"')}
     ${old?.bank?bankInfo(old):''}
+    ${old?.id&&!old.slot?flowControls(old):''}
     ${loan?principalField(old):''}
     ${planned||planning?'':'<label class="inline"><input name="template" type="checkbox">Сохранить как шаблон</label>'}`}
     <span role="alert" class="rt-warn"></span>
     <div class="rt-flex">${editing?'<button type="button" data-erase>Удалить</button>':'<button type="button" data-close>Отмена</button>'}<button class="rt-action" type="submit">${planned||planning?'Сохранить план':'Сохранить'}</button></div>
     ${planned?'<button type="submit" class="secondary" data-confirm-plan>Подтвердить и внести в журнал</button>':''}</form>`
     dlg.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>dlg.close())
+    setupFlow(old)
     if(planned)dlg.querySelector('[data-erase]').onclick=()=>{
        data.removed=old;data.oneOff=data.oneOff.filter(x=>x.planId!==old.planId);dlg.close();persist();render()
     }
@@ -744,7 +837,17 @@ html,body{margin:0;background:#141516;color-scheme:dark;font:14px "Segoe UI",san
           }else{
              delete entry.planId
              entry.id??=rid()
-             if(old?.id)data.entries[data.entries.findIndex(x=>x.id===old.id)]=entry
+             if(old?.id){
+                if(!old.slot){
+                   if(f.flow)entry.flow=f.flow
+                   else delete entry.flow
+                   if(old.merchant&&isExpense(entry)&&entry.amount<0){
+                      if(f.learn&&old.category!==entry.category)learnCategory(entry)
+                      if(!f.learn)forgetCategory(old.merchant)
+                   }
+                }
+                data.entries[data.entries.findIndex(x=>x.id===old.id)]=entry
+             }
              else data.entries.push(entry)
              if(f.template)data.templates.push({wallet:entry.wallet,category:entry.category,amount:entry.amount,note:entry.note})
           }
@@ -815,12 +918,15 @@ html,body{margin:0;background:#141516;color-scheme:dark;font:14px "Segoe UI",san
  }
  function analytics(){
     const now=localNow(),current=now.slice(0,7),year=month.slice(0,4),prior=previous(month)
-    const booked=data.entries.filter(t=>!outstanding(t)&&t.date<=now)
+    const currentRows=forMonth().filter(t=>t.date<=now&&!outstanding(t))
+    const own=currentRows.filter(t=>t.flow==='own')
+    const returned=sum(currentRows.filter(t=>t.flow==='refund').map(t=>t.amount))
+    const booked=data.entries.filter(t=>!outstanding(t)&&t.date<=now&&t.flow!=='own')
     const summarize=(m,day=31)=>{
        let income=0,expense=0,count=0
        for(const t of booked){
           if(!t.date.startsWith(m)||+t.date.slice(8,10)>day)continue
-          if(t.amount>0)income+=t.amount
+          if(isIncome(t))income+=t.amount
           else expense-=t.amount
           count++
        }
@@ -843,15 +949,15 @@ html,body{margin:0;background:#141516;color-scheme:dark;font:14px "Segoe UI",san
     const bars=months.map(x=>`<button data-period="${x.m}" aria-pressed="${month===x.m}" aria-label="${description(x)}" title="${description(x)}">
       <span class="bars">${rect(x.income,'#91c7b1')}${rect(x.expense,'#a2acea')}</span>${x.label}</button>`).join('')
     const expenses=reportFlow==='expense'
-    const rows=forMonth().filter(t=>t.date<=now&&!outstanding(t)&&(t.amount<0)===expenses)
+    const rows=forMonth().filter(t=>t.date<=now&&!outstanding(t)&&(expenses?isExpense(t):isIncome(t)))
     const byCategory=new Map()
-    for(const t of rows)byCategory.set(t.category,(byCategory.get(t.category)||0)+Math.abs(t.amount))
+    for(const t of rows)byCategory.set(t.category,(byCategory.get(t.category)||0)+(expenses?-t.amount:t.amount))
     if(!byCategory.has(reportCategory))reportCategory=''
     const breakdown=[...byCategory.entries()].sort((a,b)=>b[1]-a[1]).map(([category,n])=>{
-       const share=n/period[reportFlow]*100
+       const share=period[reportFlow]>0&&n<=period[reportFlow]?Math.max(0,n/period[reportFlow]*100):0
        return `<button data-category="${safe(category)}" aria-pressed="${reportCategory===category}">
-       <span class="rt-flex"><span>${safe(category)}</span><strong>${cash(n/100)} <span class="rt-sm">· ${fmt.format(share)}%</span></strong></span>
-       <span class="track"><i style="width:${share}%;--tone:${expenses?'#a2acea':'#91c7b1'}"></i></span></button>`
+       <span class="rt-flex"><span>${safe(category)}</span><strong>${cash(n/100)} <span class="rt-sm">${n<0?'· возвраты':share?'· '+fmt.format(share)+'%':''}</span></strong></span>
+       <span class="track"><i style="width:${Math.min(share,100)}%;--tone:${expenses?'#a2acea':'#91c7b1'}"></i></span></button>`
     }).join('')
     const details=reportCategory?journal(false,rows.filter(t=>t.category===reportCategory)):''
     const pending=forMonth().filter(outstanding)
@@ -879,6 +985,9 @@ html,body{margin:0;background:#141516;color-scheme:dark;font:14px "Segoe UI",san
       <div class="rt-head"><span class="rt-sm report-summary">${comparison}</span><div class="legend"><span><i style="--tone:#91c7b1"></i>Поступления</span><span><i style="--tone:#a2acea"></i>Расходы</span></div></div>
       <div class="months">${bars}</div>
       <div class="rt-sm report-summary" id="inspect">${description(months[+month.slice(5)-1])}</div>
+      ${own.length||returned?`<div class="rt-head rt-sm flow-notes">
+      ${own.length?`<button data-review="own">Свои переводы вне отчёта · ${own.length} ${icon('right',13)}</button>`:''}
+      ${returned?`<button data-review="refund">Возвраты учтены в расходах · ${rub(returned)} ${icon('right',13)}</button>`:''}</div>`:''}
       ${pending.length?`<div class="rt-notice">Ждут сверки и не входят в график · ${cash(-sum(pending.map(t=>t.amount))/100)} ${button('payments','К платежам')}</div>`:''}`}
     </section>
     <section class="rt-box">
@@ -909,14 +1018,14 @@ html,body{margin:0;background:#141516;color-scheme:dark;font:14px "Segoe UI",san
        const verify=outstanding(t),later=t.date>now
        const pi=verify?s.payments.findIndex(p=>slot(p,month)===t.slot):-1
        add(t.date.slice(0,10),{time:t.date.slice(11),kind:verify?'verify':later?'future':'fact',amount:t.amount,
-          label:t.note||t.category,detail:verify?'Сверить оплату':later?'Будущая запись журнала':t.category,
+          flow:t.flow,label:t.note||t.category,detail:verify?'Сверить оплату':later?'Будущая запись журнала':entryLabel(t),
           action:pi>=0?`data-pay="${pi}"`:`data-id="${t.id}"`})
     }
     const salaryParts=[...rows,...(data.oneOff||[]).filter(t=>t.date.startsWith(month))]
-    const received=sum(salaryParts.filter(t=>t.amount>0&&incomeCats.slice(0,2).includes(t.category)).map(t=>t.amount))
+    const received=sum(salaryParts.filter(t=>isIncome(t)&&incomeCats.slice(0,2).includes(t.category)).map(t=>t.amount))
     const salary=Math.max(0,s.income*100-received)
     if(salary)add(month+'-'+pad(s.incomeDay),{kind:'salary',label:received?'Остаток зарплаты':'Зарплата',detail:month+'-'+pad(s.incomeDay)>now.slice(0,10)?'Ожидается · изменить в бюджете':'Ожидается · внести доход',amount:salary,action:`data-salary="${salary}"`})
-    const unlinked=sum(rows.filter(t=>t.category==='Подписки'&&!t.slot&&t.amount<0).map(t=>-t.amount))
+    const unlinked=sum(rows.filter(t=>t.category==='Подписки'&&!t.slot&&isExpense(t)).map(t=>-t.amount))
     for(const [i,p] of s.payments.entries()){
        if(!p.day||!p.amount)continue
        const part=installment(p,month)
@@ -944,8 +1053,8 @@ html,body{margin:0;background:#141516;color-scheme:dark;font:14px "Segoe UI",san
     const days=['Пн','Вт','Ср','Чт','Пт','Сб','Вс']
     const first=(new Date(month+'-01T12:00').getDay()+6)%7
     const daysCount=daysIn(month)
-    const incoming=list=>sum(list.filter(t=>t.amount>0).map(t=>t.amount))
-    const outgoing=list=>sum(list.filter(t=>t.amount<0).map(t=>-t.amount))
+    const incoming=list=>sum(list.filter(isIncome).map(t=>t.amount))
+    const outgoing=list=>sum(list.filter(isExpense).map(t=>-t.amount))
     const fact=events.filter(t=>t.kind==='fact')
     const planned=events.filter(t=>t.kind!=='fact'&&t.kind!=='estimate')
     const noDate=sum(s.payments.filter(p=>!p.day&&p.kind!=='estimate'&&!data.skipped[slot(p,month)]).map(p=>installment(p,month).left))
@@ -965,7 +1074,7 @@ html,body{margin:0;background:#141516;color-scheme:dark;font:14px "Segoe UI",san
        const klass=(first+i-1)%7>4?' weekend':''
        return `<button type="button" class="cal-day${klass}" data-day="${date}" ${date===today?'aria-current="date"':''} aria-pressed="${date===selectedDate}" aria-label="${safe(hint)}" title="${safe(hint)}">
           <span class="day-no"><span class="cal-mark">${active?'<i class="planned"></i>':''}${verify?'<i style="--tone:#d3ac83"></i>':''}</span><b>${i}</b></span>
-          ${flow(inc,'+')}${flow(out,'−')}</button>`
+          ${flow(inc,'+')}${out<0?flow(-out,'+'):flow(out,'−')}${list.some(t=>t.flow==='own')?'<span class="rt-sm" title="Свои переводы">⇄</span>':''}</button>`
     }
     function detail(t){
        const info=[t.time,t.detail].filter(Boolean).join(' · ')
@@ -1030,7 +1139,7 @@ html,body{margin:0;background:#141516;color-scheme:dark;font:14px "Segoe UI",san
     for(let m=current;m<=end.slice(0,7);m=nextMonth(m)){
        const {payments}=planFor(m,false)
        const listed=sum(payments.filter(p=>p.kind==='sub').map(p=>Math.round(p.amount*100)))
-       const manual=sum(data.entries.filter(t=>t.date.startsWith(m)&&t.category==='Подписки'&&!t.slot&&t.amount<0).map(t=>-t.amount))
+       const manual=sum(data.entries.filter(t=>t.date.startsWith(m)&&t.category==='Подписки'&&!t.slot&&isExpense(t)).map(t=>-t.amount))
        for(const p of payments){
           if(!p.amount||p.day&&dueDate(p,m)>end)continue
           const part=installment(p,m)
@@ -1164,15 +1273,23 @@ html,body{margin:0;background:#141516;color-scheme:dark;font:14px "Segoe UI",san
        if(active())importMessage('Импорт остановлен',error.name==='Error'?error.message:'Не удалось прочитать выписку. Проверьте PDF и версию WebView2.')
     }
  }
+ function saveBatch(next){
+    const json=JSON.stringify(next)
+    if(bridge)bridge.SaveImport(json)
+    else{
+       if(localStorage.ritm)localStorage.ritmBeforeImport=localStorage.ritm
+       storeApi.Save(json)
+    }
+ }
  function previewImport(mod,plan){
     const {name,statement,additions,wallet,shift}=plan
     const {from,to,rows,opening,income,expense,closing}=statement
     const matches=additions.filter(a=>a.candidates.length)
     const seen=rows.length-additions.length
     const metric=(label,amount,cls='')=>`<div><span class="rt-sm">${label}</span><strong class="${cls}">${bankCash(amount)}</strong></div>`
-    const sample=additions.slice().reverse().map(({r,category,note})=>`
+    const sample=additions.slice().reverse().map(({r,category,note,flow})=>`
        <div class="bank-row"><span class="rt-sm">${prettyDate(r.date)}<br>${r.date.slice(11)} МСК</span>
-       <div>${safe(note)}<div class="rt-sm">${safe(category)} · ${safe(r.label)}</div></div>
+       <div>${safe(note)}<div class="rt-sm">${safe(entryLabel({category,flow}))} · ${safe(r.label)}</div></div>
        <strong class="${r.amount>0?'rt-mint':''}">${r.amount>0?'+':''}${bankCash(r.amount)}</strong></div>`).join('')
     const choices=matches.map(({r,note,candidates},i)=>`<label>${prettyDate(r.date)} · ${safe(note)} · ${rub(r.amount)}
        <select required data-match="${i}"><option value="">Выберите действие</option>
@@ -1188,7 +1305,7 @@ html,body{margin:0;background:#141516;color-scheme:dark;font:14px "Segoe UI",san
       <div class="rt-head"><strong>${additions.length?'К обработке · '+additions.length:'Все операции уже в журнале'}</strong>
       <span class="rt-sm">Уже учтено · ${seen}</span></div>
       ${sample?`<div class="bank-list" tabindex="0" aria-label="Новые операции">${sample}</div>
-      <p class="rt-sm">Новые поступления попадут в «Другой доход». Проверьте переводы и возвраты. Перед импортом «Ритм» сохранит копию текущего журнала.</p>`:''}
+      <p class="rt-sm">Проверьте категории. Свои переводы не входят в доходы и расходы. Возвраты уменьшают расходы. Перед импортом «Ритм» сохранит копию текущего журнала.</p>`:''}
       <span role="alert" class="rt-warn" hidden></span>
       <div class="rt-flex"><button type="button" data-close>${sample?'Отмена':'Закрыть'}</button>
       ${sample?'<button type="submit" class="rt-action" data-apply>Подтвердить импорт</button>':''}</div></form>`
@@ -1208,14 +1325,8 @@ html,body{margin:0;background:#141516;color-scheme:dark;font:14px "Segoe UI",san
        let next
        try{next=mod.applyImport(data,plan,newUid(),rid())}
        catch(error){return fail(error.message)}
-       try{
-          const json=JSON.stringify(next)
-          if(bridge)bridge.SaveImport(json)
-          else{
-             if(localStorage.ritm)localStorage.ritmBeforeImport=localStorage.ritm
-             storeApi.Save(json)
-          }
-       }catch{return fail('Не удалось записать копию или журнал. Проверьте доступ к папке data. Импорт отменён.')}
+       try{saveBatch(next)}
+       catch{return fail('Не удалось записать копию или журнал. Проверьте доступ к папке data. Импорт отменён.')}
        const added=next.entries.length-data.entries.length
        data.entries=next.entries
        wallets.splice(0,wallets.length,...next.wallets)
@@ -1308,14 +1419,152 @@ html,body{margin:0;background:#141516;color-scheme:dark;font:14px "Segoe UI",san
     }
     dlg.showModal()
  }
+ const freshFilter=()=>({q:'',scope:'month',type:'',cat:'',wallet:'',min:'',max:'',from:'',to:''})
+ let filter=freshFilter(),moreFilters=false,selecting=false,selection=new Set()
+ const searchText=v=>String(v||'').toLocaleLowerCase('ru').replaceAll('ё','е')
+ function matchingRows(){
+    const q=searchText(filter.q.trim()),lo=filter.min?cents(filter.min):0,hi=filter.max?cents(filter.max):Infinity
+    const base=filter.scope==='all'?data.entries:forMonth()
+    return base.filter(t=>{
+       if(filter.wallet&&walletOf(t).id!==filter.wallet)return false
+       if(filter.cat&&(t.flow==='own'||filter.cat!==t.category))return false
+       if(filter.type&&filter.type!==(t.flow||(t.amount<0?'expense':'income')))return false
+       const date=t.date.slice(0,10),abs=Math.abs(t.amount)
+       if(filter.from&&date<filter.from||filter.to&&date>filter.to||!(abs>=lo&&abs<=hi))return false
+       return !q||searchText([t.note,t.bank?.description,t.merchant,entryLabel(t),t.bank?.label,walletOf(t).name].join(' ')).includes(q)
+    }).sort((a,b)=>b.date.localeCompare(a.date)||b.id-a.id)
+ }
+ function filters(){
+    const input=(key,label,type='text',extra='')=>`<label>${label}<input type="${type}" data-filter="${key}" value="${safe(filter[key])}" ${extra}></label>`
+    const select=(key,label,values)=>`<label>${label}<select data-filter="${key}">${values.map(([id,text])=>`<option value="${safe(id)}" ${id===filter[key]?'selected':''}>${safe(text)}</option>`).join('')}</select></label>`
+    const advanced=['wallet','min','max','from','to'].filter(k=>filter[k]).length
+    return `<div class="journal-filters">
+      ${input('q','Поиск','search','placeholder="Магазин, получатель, комментарий"')}
+      ${select('scope','Период',[['month','За месяц'],['all','За всё время']])}
+      ${select('type','Операция',[['','Все виды'],['income','Доходы'],['expense','Расходы'],['refund','Возвраты'],['own','Свои переводы']])}
+      ${select('cat','Категория',[['','Все категории'],...[...expenseCats,...incomeCats].map(c=>[c,c])])}
+      </div>
+      <div class="journal-extra journal-filters" ${moreFilters?'':'hidden'}>
+      ${select('wallet','Счёт',[['','Все счета'],...wallets.map(w=>[w.id,w.name])])}
+      ${input('from','С даты','date')}${input('to','По дату','date')}
+      ${input('min','От, ₽','text','inputmode="decimal" placeholder="0"')}${input('max','До, ₽','text','inputmode="decimal" placeholder="Любая"')}
+      </div>
+      <div class="rt-head journal-actions"><div class="rt-group"><button data-more aria-expanded="${moreFilters}">Фильтры${advanced?' · '+advanced:''} ${moreFilters?'−':'+'}</button><button data-clear-filters>Сбросить</button></div>
+      <div class="rt-group"><button data-rules>Правила</button><button class="secondary" data-selecting>${selecting?'Завершить выбор':'Выбрать'}</button></div></div>`
+ }
+ function journalList(rows,full,short){
+    const plus=sum(rows.filter(isIncome).map(t=>t.amount)),minus=-sum(rows.filter(isExpense).map(t=>t.amount))
+    const list=short?rows.slice(0,4):rows
+    const pick=full&&selecting
+    const totals=`<div class="rt-head journal-totals"><span>${full?'Найдено':'Операций'} · ${rows.length}</span><span>Доходы <strong data-income>${rub(plus)}</strong></span><span>Расходы <strong data-expense>${rub(minus||0)}</strong></span></div>`
+    const choices=pick?`<div class="batch-bar rt-head"><label><input type="checkbox" data-all> Все доступные</label>
+      <span data-count></span><button class="rt-action" data-batch>Изменить</button></div>
+      ${rows.some(t=>t.slot)?'<div class="rt-sm">Платежи по расписанию меняются по одному.</div>':''}`:''
+    const invalid=full&&((filter.min&&!(cents(filter.min)>=0))||(filter.max&&!(cents(filter.max)>=0))||
+       (filter.min&&filter.max&&cents(filter.min)>cents(filter.max))||(filter.from&&filter.to&&filter.from>filter.to))
+    if(invalid)return '<p class="rt-warn" role="alert">Проверьте границы дат и суммы. Значения должны идти от меньшего к большему.</p>'
+    const empty=full&&Object.keys(filter).some(k=>filter[k]!==freshFilter()[k])?'Ничего не найдено. Измените условия или сбросьте фильтры.':'За этот месяц записей пока нет.'
+    const items=list.map(t=>{
+       const content=`<button class="entry" data-id="${t.id}">
+          <span class="rt-sub">${full&&filter.scope==='all'?prettyDate(t.date):t.date.slice(8,10)+'.'+t.date.slice(5,7)} · ${t.date.slice(11)}</span>
+          <span class="${t.flow==='own'?'rt-sub':t.flow==='refund'?'rt-mint':''}">${safe(entryLabel(t))}</span>
+          <span class="rt-sub">${safe(t.note)}${wallets.length>1?(t.note?' · ':'')+walletLabel(t):''}</span>
+          <strong>${t.amount>0?'+':''}${rub(t.amount)}</strong>${icon('pen',14)}</button>`
+       return pick?`<div class="pick-entry"><input type="checkbox" aria-label="Выбрать операцию ${prettyDate(t.date)} · ${rub(t.amount)}" data-pick="${t.id}" ${t.slot?'disabled':''} ${selection.has(t.id)?'checked':''}>${content}</div>`:content
+    }).join('')
+    return totals+choices+(items||`<div class="rt-notice">${empty}</div>`)
+ }
  function journal(short=false,filtered=null){
-   const rows=filtered??forMonth()
-   const plus=sum(rows.filter(t=>t.amount>0).map(t=>t.amount)),minus=plus-sum(rows.map(t=>t.amount))
-   const list=short?rows.slice(0,4):rows
-   return `<section class="rt-wide rt-box" id="journal"><div class="rt-head"><h2>${filtered?safe(reportCategory):short?'Последние операции':'Операции за месяц'}</h2>${!short&&!filtered?importButton:''}${filtered?'<button data-clearcategory>Закрыть ×</button>':''}<span class="rt-sub">Доходы ${cash(plus/100)}　Расходы ${cash(minus/100)}</span></div>
-   ${!filtered&&!short&&data.templates.length?`<div class="templates"><span class="rt-sub">Шаблоны</span>${data.templates.map((t,i)=>`<span><button data-tpl="${i}">${safe(t.note||t.category)} · ${cash(t.amount/100)}</button><button aria-label="Убрать шаблон" data-drop="${i}">×</button></span>`).join('')}</div>`:''}
-   ${list.map(t=>`<button class="entry" data-id="${t.id}"><span class="rt-sub">${t.date.slice(8,10)}.${t.date.slice(5,7)} · ${t.date.slice(11)}</span><span>${safe(t.category)}</span><span class="rt-sub">${safe(t.note)}${wallets.length>1?(t.note?' · ':'')+walletLabel(t):''}</span><strong>${t.amount>0?'+':''}${cash(t.amount/100)}</strong>${icon('pen',14)}</button>`).join('')||'<div class="rt-notice">За этот месяц записей пока нет. Добавьте расход или подтвердите поступление кнопкой «Доход».</div>'}
-   ${short&&rows.length?button('journal','Все операции'):''}</section>`
+    const full=!short&&!filtered
+    const rows=filtered??(full?matchingRows():forMonth())
+    return `<section class="rt-wide rt-box" id="journal"><div class="rt-head"><h2>${filtered?safe(reportCategory):short?'Последние операции':'Операции'}</h2>${full?importButton:''}${filtered?'<button data-clearcategory>Закрыть ×</button>':''}</div>
+    ${full&&data.templates.length?`<div class="templates"><span class="rt-sub">Шаблоны</span>${data.templates.map((t,i)=>`<span><button data-tpl="${i}">${safe(t.note||t.category)} · ${cash(t.amount/100)}</button><button aria-label="Убрать шаблон" data-drop="${i}">×</button></span>`).join('')}</div>`:''}
+    ${full?filters():''}<div data-results>${journalList(rows,full,short)}</div>
+    ${short&&rows.length?button('journal','Все операции'):''}</section>`
+ }
+ function countSelection(){
+    const batch=page.querySelector('[data-batch]')
+    if(!batch)return
+    const all=page.querySelector('[data-all]'),boxes=page.querySelectorAll('[data-pick]:enabled')
+    selection=new Set([...boxes].filter(x=>x.checked).map(x=>Number(x.dataset.pick)))
+    all.checked=!!boxes.length&&boxes.length===selection.size
+    all.indeterminate=!all.checked&&!!selection.size
+    all.disabled=!boxes.length
+    batch.disabled=!selection.size
+    page.querySelector('[data-count]').textContent='Выбрано · '+selection.size
+ }
+ page.addEventListener('input',ev=>{
+    const el=ev.target,k=el.dataset.filter
+    if(k){
+       filter[k]=el.value
+       if(k==='from'||k==='to'){
+          filter.scope='all'
+          page.querySelector('[data-filter=scope]').value='all'
+       }
+       if(k==='scope'&&el.value==='month'){
+          for(const key of ['from','to']){filter[key]='';page.querySelector('[data-filter='+key+']').value=''}
+       }
+       selection.clear()
+       page.querySelector('[data-results]').innerHTML=journalList(matchingRows(),true,false)
+       countSelection()
+    }
+    if(el.hasAttribute('data-all'))for(const box of page.querySelectorAll('[data-pick]:enabled'))box.checked=el.checked
+    if(el.matches('[data-pick],[data-all]'))countSelection()
+ })
+ function batchDialog(){
+    const rows=matchingRows().filter(t=>selection.has(t.id)&&!t.slot)
+    if(!rows.length)return
+    const expenses=rows.every(t=>t.amount<0||t.flow==='refund'),credits=rows.every(t=>t.amount>0&&t.flow!=='refund')
+    const merchants=new Set(rows.filter(t=>t.amount<0&&t.merchant).map(t=>t.merchant))
+    dlg.innerHTML=`<form><h2>Изменить операции · ${rows.length}</h2>
+       <label>Действие<select name="batch" required><option value="">Выберите действие</option>
+       ${expenses||credits?'<option value="category">Назначить категорию</option>':''}
+       <option value="own">Отметить как свои переводы</option>
+       ${rows.every(t=>t.flow==='own')?'<option value="ordinary">Вернуть в доходы и расходы</option>':''}
+       ${rows.every(t=>t.amount>0)?'<option value="refund">Отметить как возвраты</option>':''}
+       </select></label>
+       <label hidden data-batch-category>Категория<select name="category"></select></label>
+       ${merchants.size?`<label hidden class="inline" data-batch-learn><input type="checkbox" name="learn">Запомнить для следующих покупок · ${merchants.size}</label>`:''}
+       <p class="rt-sm" data-batch-info>Для смены категории выберите только доходы или только расходы с возвратами.</p>
+       <p role="alert" hidden class="rt-warn"></p>
+       <div class="rt-flex"><button type="button" data-close>Отмена</button><button type="submit" class="rt-action">Применить</button></div></form>`
+    dlg.querySelector('[data-close]').onclick=()=>dlg.close()
+    const form=dlg.querySelector('form'),fields=form.elements
+    fields.batch.onchange=()=>{
+       const mode=fields.batch.value,cat=mode==='category'||mode==='refund'
+       fields.category.parentElement.hidden=!cat
+       fields.category.innerHTML='<option value="">Выберите категорию</option>'+optionsFor(credits&&mode==='category'?incomeCats:expenseCats)
+       fields.category.required=cat
+       if(fields.learn)fields.learn.parentElement.hidden=mode!=='category'
+       dlg.querySelector('[data-batch-info]').textContent=mode==='own'?'Изменится статистика доходов и расходов. Все суммы останутся в балансе счетов.':'Суммы и исходные данные банка сохранятся. Перед изменением будет создана копия журнала.'
+    }
+    form.onsubmit=ev=>{
+       ev.preventDefault()
+       const mode=fields.batch.value
+       if(!mode)return
+       const before=rows.map(t=>({...t})),previous=data.rules?.slice()
+       for(const t of rows){
+          if(mode==='own')t.flow='own'
+          else if(mode==='ordinary'){delete t.flow;t.category=t.amount>0?'Другой доход':'Другое'}
+          else{
+             if(mode==='refund')t.flow='refund'
+             else if(t.flow==='own')delete t.flow
+             t.category=fields.category.value
+             if(mode==='category'&&fields.learn?.checked)learnCategory(t)
+          }
+       }
+       try{saveBatch(data)}
+       catch{
+          for(const t of before)data.entries[data.entries.findIndex(x=>x.id===t.id)]=t
+          data.rules=previous
+          const error=dlg.querySelector('[role=alert]')
+          error.hidden=false;error.textContent='Не удалось сохранить изменения. Журнал остался прежним.'
+          return
+       }
+       selection.clear();selecting=false;dlg.close();render()
+       document.getElementById('saveStatus').textContent='Изменено операций · '+rows.length
+    }
+    dlg.showModal()
  }
  function bar(){
     const t=data.removed
@@ -1325,6 +1574,15 @@ html,body{margin:0;background:#141516;color-scheme:dark;font:14px "Segoe UI",san
  }
  function action(b){
     const d=b.dataset
+    if(d.review){
+       filter={...freshFilter(),type:d.review};moreFilters=false;selecting=false
+       view='journal';render();return true
+    }
+    if(d.rules!==undefined){showRules();return true}
+    if(d.batch!==undefined){batchDialog();return true}
+    if(d.more!==undefined){moreFilters=!moreFilters;render();return true}
+    if(d.clearFilters!==undefined){filter=freshFilter();selection.clear();render();return true}
+    if(d.selecting!==undefined){selection.clear();selecting=!selecting;render();return true}
     if(d.import!==undefined){picker.click();return true}
     if(d.changes!==undefined){
        const notes=document.getElementById('releaseNotes').content.textContent
@@ -1459,7 +1717,7 @@ html,body{margin:0;background:#141516;color-scheme:dark;font:14px "Segoe UI",san
        const part=installment(p,month)
        if(part.pending||data.skipped[part.key]||p.kind!=='bank'&&part.paid)continue
        if(!p.day){
-          const manual=sum(forMonth().filter(t=>t.category==='Подписки'&&!t.slot&&t.amount<0).map(t=>-t.amount))
+          const manual=sum(forMonth().filter(t=>t.category==='Подписки'&&!t.slot&&isExpense(t)).map(t=>-t.amount))
           const left=p.kind==='estimate'?Math.max(0,Math.round(a.unlisted*100)-manual):part.left
           if(left)expenses.push({date:today,amount:-left})
        }
@@ -1467,7 +1725,7 @@ html,body{margin:0;background:#141516;color-scheme:dark;font:14px "Segoe UI",san
     }
     const planned=(data.oneOff||[]).filter(t=>t.date.startsWith(month))
     const rows=[...forMonth(),...planned]
-    const limits=sum(cats.map((c,i)=>Math.max(0,s.limits[i]*100+sum(rows.filter(t=>t.category===c&&t.amount<0).map(t=>t.amount)))))
+    const limits=sum(cats.map((c,i)=>Math.max(0,s.limits[i]*100+sum(rows.filter(t=>t.category===c&&isExpense(t)).map(t=>t.amount)))))
     const payments=-sum(expenses.map(e=>e.amount))
     const low=current-payments-limits-reserve
     for(const d of debts){
@@ -1493,7 +1751,7 @@ html,body{margin:0;background:#141516;color-scheme:dark;font:14px "Segoe UI",san
  }
  function assistant(a){
     const now=localNow(),current=now.slice(0,7),active=month===current
-    const facts=data.entries.filter(t=>t.amount<0&&t.date<=now&&!outstanding(t))
+    const facts=data.entries.filter(t=>isExpense(t)&&t.date<=now&&!outstanding(t))
     const rows=facts.filter(t=>t.date.startsWith(month))
     const line=(name,value,warn=false)=>`<div class="rt-flex"><span class="rt-sub">${name}</span><strong class="${warn?'rt-warn':''}">${value}</strong></div>`
     const over=cats.map((c,i)=>{
@@ -1625,7 +1883,7 @@ html,body{margin:0;background:#141516;color-scheme:dark;font:14px "Segoe UI",san
        const spent=Array(cats.length).fill(0)
        for(const entry of forMonth()){
           const index=cats.indexOf(entry.category)
-          if(index>=0&&entry.amount<0)spent[index]-=entry.amount
+          if(index>=0&&isExpense(entry))spent[index]-=entry.amount
        }
        for(const label of page.querySelectorAll('[data-spent]')){
           const i=+label.dataset.spent,rest=s.limits[i]*100-spent[i]
@@ -1646,10 +1904,12 @@ html,body{margin:0;background:#141516;color-scheme:dark;font:14px "Segoe UI",san
     }
  }
  function render(){
+    if(view!=='journal'){selection.clear();selecting=false}
     scheduleTick(true)
     root.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.go===(view==='goal'?'savings':view))))
     document.getElementById('month').textContent=monthText()
     page.innerHTML=bar()+alertBox()+({home,budget,payments,loans,goal,savings,analytics,calendar,assistant,accounts,journal:()=>journal()})[view](totals())+(view==='home'?journal(true):'')
+    countSelection()
     update()
  }
  const focusInput=key=>{

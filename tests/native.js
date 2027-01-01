@@ -5,7 +5,7 @@ const host=chrome.webview.hostObjects.sync.ledger, initial=JSON.parse(host.Read(
 if(!document.querySelector('[data-new=expense]'))return document.body.innerText
 document.querySelector('[data-changes]').click()
 const versions=document.querySelectorAll('dialog .release')
-if(versions.length<8||!versions[0].innerText.includes('Импорт')||!versions[7].textContent.includes('0.0.1'))throw Error('Release notes missing')
+if(versions.length<9||!versions[0].innerText.includes('Поиск')||!versions[8].textContent.includes('0.0.1'))throw Error('Release notes missing')
 document.querySelector('dialog [data-close]').click()
 document.querySelector('[data-new=expense]').click()
 document.querySelector('[name=amount]').value="123,45"
